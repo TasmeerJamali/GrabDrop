@@ -1,0 +1,613 @@
+GrabDrop test run, November 11, 2026 (Windows 11; Android 16 / API 36, Android 9 / API 28 and Android 8.0 / API 26
+emulators; a Xiaomi 24117RN76G phone on Android 16 / API 36, on a home Wi-Fi network). The final build is the
+one in dist/ (SHA256SUMS.txt); every result below is from that build unless it says otherwise.
+
+Core logic: 217 passed, 0 failed (./gradlew :core:test)
+App logic: 17 passed, 0 failed (./gradlew :app:testDebugUnitTest)
+On the phone, Android 16: 30 passed, 0 failed, 1 skipped (./gradlew :app:connectedDebugAndroidTest)
+On the phone, Android 9: 20 passed, 0 failed, 11 skipped (same; the MediaStore tests need Android 10 or newer)
+On the phone, Android 8.0: 11 passed, 0 failed, 20 skipped (same; the hand model needs Android 9)
+
+== End to end, Android 16, debug build (python tools/e2e_emulator.py)
+      device: Android API 36, debug build, with a camera, animations off
+PASS  desktop node starts on the requested port
+      (dismissed Android's dialog: "System UI isn't responding")
+PASS  app opens on the home screen
+PASS  the desktop appears in nearby devices on its own, from its beacon
+PASS  the phone answers a new device with its own beacon  (sdk_gphone64_x86_64 on port 47362)
+PASS  pairing code dialog
+PASS  both sides show the same code  (phone ['513 473'] desktop 513 473)
+PASS  pairing completes on the desktop
+PASS  phone shows the desktop as paired
+PASS  a computer added by its address appears as well
+PASS  text is staged
+PASS  while something waits to be grabbed, the screen is kept on
+PASS  desktop receives the text exactly  (Text.txt)
+PASS  text transfer completes
+PASS  the phone's stage empties once the text is delivered
+PASS  once nothing is waiting, the phone's own screen timeout applies again
+PASS  shared photo is in the phone's gallery  (id 231)
+PASS  an unreadable share is refused with a message
+PASS  a shared photo is staged under its own name
+PASS  desktop receives the shared photo byte for byte  (C:\Users\ADMIN\Desktop\GrabDrop\tools\out-e2e\received\gd-share-test.jpg)
+PASS  shared photo transfer completes
+PASS  the stage empties once the photo is delivered
+PASS  a shared link is staged
+PASS  desktop receives the shared link exactly  (Link.txt)
+PASS  an open hand closing over the phone grabs, and the computer gets it (no tap)  (Text (1).txt)
+PASS  the stage empties after the hand-grabbed drop
+PASS  84 files staged
+PASS  bulk transfer to the desktop completes  (84 done, 0 failed)
+PASS  every format arrives on the desktop byte for byte
+PASS  phone shows the catch sheet
+PASS  while a catch is offered, the screen is kept on
+PASS  a fist opening over the phone catches the drop (no tap)
+PASS  desktop reports the drop delivered  (exit 0)
+PASS  phone opens what it caught
+PASS  all 84 formats saved on the phone byte for byte
+      Download   51  e.g. Contract.docx, Main.kt, README.md, Statement.pdf, app.sqlite, app.ts
+      Movies      9  e.g. broadcast.ts, clip.mp4, dvd.mpg, flash.flv, legacy.avi, movie.mov
+      Music      11  e.g. lossless.flac, memo.amr, note.opus, podcast.ogg, raw-frames.mp3, song.mp3
+      Pictures   13  e.g. animation.gif, bitmap.bmp, design.psd, favicon.ico, future.jxl, iphone.heic
+PASS  photos land in Pictures
+PASS  videos land in Movies
+PASS  audio lands in Music
+PASS  documents land in Download
+PASS  content decides the folder, not a misleading extension  (app.ts in Download, mislabelled.docx in Download)
+PASS  sharing to GrabDrop from another of its screens lands on the home screen, ready to grab
+PASS  removing the staged item empties the stage
+PASS  settings opens from the home screen
+PASS  the open-source licenses open
+PASS  the long notice list scrolls without trouble
+PASS  back returns to Settings
+PASS  and then to the home screen
+46/46 checks passed
+
+== End to end, Android 16, debug build, hand frames taken from the post's video (--hands DIR)
+      device: Android API 36, debug build, with a camera, animations off
+PASS  desktop node starts on the requested port
+PASS  app opens on the home screen
+PASS  the desktop appears in nearby devices on its own, from its beacon
+PASS  the phone answers a new device with its own beacon  (sdk_gphone64_x86_64 on port 47362)
+PASS  pairing code dialog
+PASS  both sides show the same code  (phone ['569 728'] desktop 569 728)
+PASS  pairing completes on the desktop
+PASS  phone shows the desktop as paired
+PASS  a computer added by its address appears as well
+PASS  text is staged
+PASS  while something waits to be grabbed, the screen is kept on
+PASS  desktop receives the text exactly  (Text.txt)
+PASS  text transfer completes
+PASS  the phone's stage empties once the text is delivered
+PASS  once nothing is waiting, the phone's own screen timeout applies again
+PASS  shared photo is in the phone's gallery  (id 231)
+PASS  an unreadable share is refused with a message
+PASS  a shared photo is staged under its own name
+PASS  desktop receives the shared photo byte for byte  (C:\Users\ADMIN\Desktop\GrabDrop\tools\out-e2e\received\gd-share-test.jpg)
+PASS  shared photo transfer completes
+PASS  the stage empties once the photo is delivered
+PASS  a shared link is staged
+PASS  desktop receives the shared link exactly  (Link.txt)
+PASS  an open hand closing over the phone grabs, and the computer gets it (no tap)  (Text (1).txt)
+PASS  the stage empties after the hand-grabbed drop
+PASS  84 files staged
+PASS  bulk transfer to the desktop completes  (84 done, 0 failed)
+PASS  every format arrives on the desktop byte for byte
+PASS  phone shows the catch sheet
+PASS  while a catch is offered, the screen is kept on
+PASS  a fist opening over the phone catches the drop (no tap)
+PASS  desktop reports the drop delivered  (exit 0)
+PASS  phone opens what it caught
+PASS  all 84 formats saved on the phone byte for byte
+      Download   51  e.g. Contract.docx, Main.kt, README.md, Statement.pdf, app.sqlite, app.ts
+      Movies      9  e.g. broadcast.ts, clip.mp4, dvd.mpg, flash.flv, legacy.avi, movie.mov
+      Music      11  e.g. lossless.flac, memo.amr, note.opus, podcast.ogg, raw-frames.mp3, song.mp3
+      Pictures   13  e.g. animation.gif, bitmap.bmp, design.psd, favicon.ico, future.jxl, iphone.heic
+PASS  photos land in Pictures
+PASS  videos land in Movies
+PASS  audio lands in Music
+PASS  documents land in Download
+PASS  content decides the folder, not a misleading extension  (app.ts in Download, mislabelled.docx in Download)
+PASS  sharing to GrabDrop from another of its screens lands on the home screen, ready to grab
+PASS  removing the staged item empties the stage
+PASS  settings opens from the home screen
+PASS  the open-source licenses open
+PASS  the long notice list scrolls without trouble
+PASS  back returns to Settings
+PASS  and then to the home screen
+46/46 checks passed
+
+== End to end, Android 16, debug build, the device's animations on as on a real phone (--animations)
+      device: Android API 36, debug build, with a camera, animations on
+PASS  desktop node starts on the requested port
+PASS  app opens on the home screen
+PASS  the desktop appears in nearby devices on its own, from its beacon
+PASS  the phone answers a new device with its own beacon  (sdk_gphone64_x86_64 on port 47362)
+PASS  pairing code dialog
+PASS  both sides show the same code  (phone ['220 849'] desktop 220 849)
+PASS  pairing completes on the desktop
+PASS  phone shows the desktop as paired
+PASS  a computer added by its address appears as well
+PASS  text is staged
+PASS  while something waits to be grabbed, the screen is kept on
+PASS  desktop receives the text exactly  (Text.txt)
+PASS  text transfer completes
+PASS  the phone's stage empties once the text is delivered
+PASS  once nothing is waiting, the phone's own screen timeout applies again
+PASS  shared photo is in the phone's gallery  (id 231)
+PASS  an unreadable share is refused with a message
+PASS  a shared photo is staged under its own name
+PASS  desktop receives the shared photo byte for byte  (C:\Users\ADMIN\Desktop\GrabDrop\tools\out-e2e\received\gd-share-test.jpg)
+PASS  shared photo transfer completes
+PASS  the stage empties once the photo is delivered
+PASS  a shared link is staged
+PASS  desktop receives the shared link exactly  (Link.txt)
+PASS  an open hand closing over the phone grabs, and the computer gets it (no tap)  (Text (1).txt)
+PASS  the stage empties after the hand-grabbed drop
+PASS  84 files staged
+PASS  bulk transfer to the desktop completes  (84 done, 0 failed)
+PASS  every format arrives on the desktop byte for byte
+PASS  phone shows the catch sheet
+PASS  while a catch is offered, the screen is kept on
+PASS  a fist opening over the phone catches the drop (no tap)
+PASS  desktop reports the drop delivered  (exit 0)
+PASS  phone opens what it caught
+PASS  all 84 formats saved on the phone byte for byte
+      Download   51  e.g. Contract.docx, Main.kt, README.md, Statement.pdf, app.sqlite, app.ts
+      Movies      9  e.g. broadcast.ts, clip.mp4, dvd.mpg, flash.flv, legacy.avi, movie.mov
+      Music      11  e.g. lossless.flac, memo.amr, note.opus, podcast.ogg, raw-frames.mp3, song.mp3
+      Pictures   13  e.g. animation.gif, bitmap.bmp, design.psd, favicon.ico, future.jxl, iphone.heic
+PASS  photos land in Pictures
+PASS  videos land in Movies
+PASS  audio lands in Music
+PASS  documents land in Download
+PASS  content decides the folder, not a misleading extension  (app.ts in Download, mislabelled.docx in Download)
+PASS  sharing to GrabDrop from another of its screens lands on the home screen, ready to grab
+PASS  removing the staged item empties the stage
+PASS  settings opens from the home screen
+PASS  the open-source licenses open
+PASS  the long notice list scrolls without trouble
+PASS  back returns to Settings
+PASS  and then to the home screen
+46/46 checks passed
+
+== End to end, Android 16, the shipped universal APK (python tools/e2e_emulator.py --release)
+      device: Android API 36, release build, with a camera, animations off
+PASS  desktop node starts on the requested port
+PASS  app opens on the home screen
+PASS  the desktop appears in nearby devices on its own, from its beacon
+PASS  the phone answers a new device with its own beacon  (sdk_gphone64_x86_64 on port 47362)
+PASS  pairing code dialog
+PASS  both sides show the same code  (phone ['351 497'] desktop 351 497)
+PASS  pairing completes on the desktop
+PASS  phone shows the desktop as paired
+PASS  a computer added by its address appears as well
+PASS  text is staged
+PASS  while something waits to be grabbed, the screen is kept on
+PASS  desktop receives the text exactly  (Text.txt)
+PASS  text transfer completes
+PASS  the phone's stage empties once the text is delivered
+PASS  once nothing is waiting, the phone's own screen timeout applies again
+PASS  shared photo is in the phone's gallery  (id 231)
+PASS  an unreadable share is refused with a message
+PASS  a shared photo is staged under its own name
+PASS  desktop receives the shared photo byte for byte  (C:\Users\ADMIN\Desktop\GrabDrop\tools\out-e2e\received\gd-share-test.jpg)
+PASS  shared photo transfer completes
+PASS  the stage empties once the photo is delivered
+PASS  a shared link is staged
+PASS  desktop receives the shared link exactly  (Link.txt)
+      (release build: the debug-only steps, a hand on camera and bulk staging, are skipped)
+PASS  phone shows the catch sheet
+PASS  while a catch is offered, the screen is kept on
+PASS  desktop reports the drop delivered  (exit 0)
+PASS  phone opens what it caught
+PASS  all 84 formats saved on the phone byte for byte
+      Download   51  e.g. Contract.docx, Main.kt, README.md, Statement.pdf, app.sqlite, app.ts
+      Movies      9  e.g. broadcast.ts, clip.mp4, dvd.mpg, flash.flv, legacy.avi, movie.mov
+      Music      11  e.g. lossless.flac, memo.amr, note.opus, podcast.ogg, raw-frames.mp3, song.mp3
+      Pictures   13  e.g. animation.gif, bitmap.bmp, design.psd, favicon.ico, future.jxl, iphone.heic
+PASS  photos land in Pictures
+PASS  videos land in Movies
+PASS  audio lands in Music
+PASS  documents land in Download
+PASS  content decides the folder, not a misleading extension  (app.ts in Download, mislabelled.docx in Download)
+PASS  sharing to GrabDrop from another of its screens lands on the home screen, ready to grab
+PASS  removing the staged item empties the stage
+PASS  settings opens from the home screen
+PASS  the open-source licenses open
+PASS  the long notice list scrolls without trouble
+PASS  back returns to Settings
+PASS  and then to the home screen
+40/40 checks passed
+
+== End to end, Android 16, the shipped universal APK, animations on (--release --animations); the first of two runs on a fresh boot
+      device: Android API 36, release build, with a camera, animations on
+PASS  desktop node starts on the requested port
+      (dismissed Android's dialog: "System UI isn't responding")
+PASS  app opens on the home screen
+PASS  the desktop appears in nearby devices on its own, from its beacon
+PASS  the phone answers a new device with its own beacon  (sdk_gphone64_x86_64 on port 47362)
+PASS  pairing code dialog
+PASS  both sides show the same code  (phone ['293 544'] desktop 293 544)
+PASS  pairing completes on the desktop
+PASS  phone shows the desktop as paired
+PASS  a computer added by its address appears as well
+PASS  text is staged
+PASS  while something waits to be grabbed, the screen is kept on
+PASS  desktop receives the text exactly  (Text.txt)
+PASS  text transfer completes
+PASS  the phone's stage empties once the text is delivered
+PASS  once nothing is waiting, the phone's own screen timeout applies again
+PASS  shared photo is in the phone's gallery  (id 231)
+PASS  an unreadable share is refused with a message
+PASS  a shared photo is staged under its own name
+PASS  desktop receives the shared photo byte for byte  (C:\Users\ADMIN\Desktop\GrabDrop\tools\out-e2e\received\gd-share-test.jpg)
+PASS  shared photo transfer completes
+PASS  the stage empties once the photo is delivered
+PASS  a shared link is staged
+PASS  desktop receives the shared link exactly  (Link.txt)
+      (release build: the debug-only steps, a hand on camera and bulk staging, are skipped)
+PASS  phone shows the catch sheet
+PASS  while a catch is offered, the screen is kept on
+PASS  desktop reports the drop delivered  (exit 0)
+PASS  phone opens what it caught
+PASS  all 84 formats saved on the phone byte for byte
+      Download   51  e.g. Contract.docx, Main.kt, README.md, Statement.pdf, app.sqlite, app.ts
+      Movies      9  e.g. broadcast.ts, clip.mp4, dvd.mpg, flash.flv, legacy.avi, movie.mov
+      Music      11  e.g. lossless.flac, memo.amr, note.opus, podcast.ogg, raw-frames.mp3, song.mp3
+      Pictures   13  e.g. animation.gif, bitmap.bmp, design.psd, favicon.ico, future.jxl, iphone.heic
+PASS  photos land in Pictures
+PASS  videos land in Movies
+PASS  audio lands in Music
+PASS  documents land in Download
+PASS  content decides the folder, not a misleading extension  (app.ts in Download, mislabelled.docx in Download)
+PASS  sharing to GrabDrop from another of its screens lands on the home screen, ready to grab
+PASS  removing the staged item empties the stage
+PASS  settings opens from the home screen
+PASS  the open-source licenses open
+PASS  the long notice list scrolls without trouble
+PASS  back returns to Settings
+PASS  and then to the home screen
+40/40 checks passed
+
+-- The second of those runs: 40/40 checks passed (out-v16-e2e-release-36-anim-b.log)
+-- An earlier run of this same configuration, the fifth end-to-end run on one emulator boot in round 16 (debug, video
+   hands, debug with animations, shipped, shipped with animations), stopped here (out-v16-e2e-release-36-anim-failed.log):
+   PASS  the stage empties once the photo is delivered
+   PASS  a shared link is staged
+   then: RuntimeError: 'Grab' not on screen (the link was on screen; no Grab button in 30 s). Unexplained. The one theory
+   that fitted, the hand model grabbing the link from the emulator's built-in camera scene, was refuted: in 12 minutes
+   of that scene with a link staged it never saw a hand and nothing was grabbed; for the last 2 the app was confirmed
+   asking for a hand with the camera open (tools/out-v16-false-grab-runs.txt; the debug build logs only frames with a
+   hand, and tools/out-v16-false-grab.log stayed empty). The test now saves a screenshot and the screen's texts when a
+   button it needs is missing.
+
+== End to end, Android 9, debug build, no camera
+      device: Android API 28, debug build, no camera, animations off
+PASS  desktop node starts on the requested port
+PASS  app opens on the home screen
+      (this emulator's Wi-Fi sits behind its own virtual router: the beacon port is forwarded
+       through it to the phone's Wi-Fi address, as a home router's port forward would)
+PASS  the desktop appears in nearby devices on its own, from its beacon
+PASS  the phone answers a new device with its own beacon  (Android SDK built for x86_64 on port 47362)
+PASS  pairing code dialog
+PASS  both sides show the same code  (phone ['849 401'] desktop 849 401)
+PASS  pairing completes on the desktop
+PASS  phone shows the desktop as paired
+PASS  a computer added by its address appears as well
+PASS  text is staged
+PASS  while something waits to be grabbed, the screen is kept on
+PASS  desktop receives the text exactly  (Text.txt)
+PASS  text transfer completes
+PASS  the phone's stage empties once the text is delivered
+PASS  once nothing is waiting, the phone's own screen timeout applies again
+PASS  shared photo is in the phone's gallery  (id 38)
+PASS  a shared photo is staged under its own name
+PASS  desktop receives the shared photo byte for byte  (C:\Users\ADMIN\Desktop\GrabDrop\tools\out-e2e\received\gd-share-test.jpg)
+PASS  shared photo transfer completes
+PASS  the stage empties once the photo is delivered
+PASS  a shared link is staged
+PASS  desktop receives the shared link exactly  (Link.txt)
+      (this device has no camera: the hand steps become the no-gesture checks)
+PASS  without hand gestures the app says to use the button
+PASS  without hand gestures the Grab button still sends it  (Text (1).txt)
+PASS  the stage empties after the button grab
+PASS  84 files staged
+PASS  bulk transfer to the desktop completes  (84 done, 0 failed)
+PASS  every format arrives on the desktop byte for byte
+PASS  phone shows the catch sheet
+PASS  while a catch is offered, the screen is kept on
+PASS  without hand gestures the catch sheet says to tap Catch
+PASS  desktop reports the drop delivered  (exit 0)
+PASS  phone opens what it caught
+PASS  all 84 formats saved on the phone byte for byte
+      Download   51  e.g. Contract.docx, Main.kt, README.md, Statement.pdf, app.sqlite, app.ts
+      Movies      9  e.g. broadcast.ts, clip.mp4, dvd.mpg, flash.flv, legacy.avi, movie.mov
+      Music      11  e.g. lossless.flac, memo.amr, note.opus, podcast.ogg, raw-frames.mp3, song.mp3
+      Pictures   13  e.g. animation.gif, bitmap.bmp, design.psd, favicon.ico, future.jxl, iphone.heic
+PASS  photos land in Pictures
+PASS  videos land in Movies
+PASS  audio lands in Music
+PASS  documents land in Download
+PASS  content decides the folder, not a misleading extension  (app.ts in Download, mislabelled.docx in Download)
+PASS  sharing to GrabDrop from another of its screens lands on the home screen, ready to grab
+PASS  removing the staged item empties the stage
+PASS  settings opens from the home screen
+PASS  the open-source licenses open
+PASS  the long notice list scrolls without trouble
+PASS  back returns to Settings
+PASS  and then to the home screen
+46/46 checks passed
+
+== End to end, Android 8.0, debug build, with a camera (hand gestures need Android 9)
+      device: Android API 26, debug build, with a camera, hand gestures need Android 9, animations off
+PASS  desktop node starts on the requested port
+PASS  app opens on the home screen
+      (this emulator's Wi-Fi sits behind its own virtual router: the beacon port is forwarded
+       through it to the phone's Wi-Fi address, as a home router's port forward would)
+PASS  the desktop appears in nearby devices on its own, from its beacon
+PASS  the phone answers a new device with its own beacon  (Android SDK built for x86_64 on port 47362)
+PASS  pairing code dialog
+PASS  both sides show the same code  (phone ['692 628'] desktop 692 628)
+PASS  pairing completes on the desktop
+PASS  phone shows the desktop as paired
+PASS  a computer added by its address appears as well
+PASS  text is staged
+PASS  while something waits to be grabbed, the screen is kept on
+PASS  desktop receives the text exactly  (Text.txt)
+PASS  text transfer completes
+PASS  the phone's stage empties once the text is delivered
+PASS  once nothing is waiting, the phone's own screen timeout applies again
+PASS  shared photo is in the phone's gallery  (id 45)
+PASS  a shared photo is staged under its own name
+PASS  desktop receives the shared photo byte for byte  (C:\Users\ADMIN\Desktop\GrabDrop\tools\out-e2e\received\gd-share-test.jpg)
+PASS  shared photo transfer completes
+PASS  the stage empties once the photo is delivered
+PASS  a shared link is staged
+PASS  desktop receives the shared link exactly  (Link.txt)
+      (hand gestures need Android 9: the hand steps become the no-gesture checks)
+PASS  without hand gestures the app says to use the button
+PASS  without hand gestures the Grab button still sends it  (Text (1).txt)
+PASS  the stage empties after the button grab
+PASS  84 files staged
+PASS  bulk transfer to the desktop completes  (84 done, 0 failed)
+PASS  every format arrives on the desktop byte for byte
+PASS  phone shows the catch sheet
+PASS  while a catch is offered, the screen is kept on
+PASS  without hand gestures the catch sheet says to tap Catch
+PASS  desktop reports the drop delivered  (exit 0)
+PASS  phone opens what it caught
+PASS  all 84 formats saved on the phone byte for byte
+      Download   52  e.g. Contract.docx, Main.kt, README.md, Statement.pdf, app.sqlite, app.ts
+      Movies      9  e.g. broadcast.ts, clip.mp4, dvd.mpg, flash.flv, legacy.avi, movie.mov
+      Music      10  e.g. lossless.flac, memo.amr, note.opus, raw-frames.mp3, song.mp3, stream.aac
+      Pictures   13  e.g. animation.gif, bitmap.bmp, design.psd, favicon.ico, future.jxl, iphone.heic
+PASS  photos land in Pictures
+PASS  videos land in Movies
+PASS  audio lands in Music
+PASS  documents land in Download
+PASS  content decides the folder, not a misleading extension  (app.ts in Download, mislabelled.docx in Download)
+PASS  sharing to GrabDrop from another of its screens lands on the home screen, ready to grab
+PASS  removing the staged item empties the stage
+PASS  settings opens from the home screen
+PASS  the open-source licenses open
+PASS  the long notice list scrolls without trouble
+PASS  back returns to Settings
+PASS  and then to the home screen
+46/46 checks passed
+
+== End to end, Android 8.0, the shipped universal APK
+      device: Android API 26, release build, with a camera, hand gestures need Android 9, animations off
+PASS  desktop node starts on the requested port
+PASS  app opens on the home screen
+      (this emulator's Wi-Fi sits behind its own virtual router: the beacon port is forwarded
+       through it to the phone's Wi-Fi address, as a home router's port forward would)
+PASS  the desktop appears in nearby devices on its own, from its beacon
+PASS  the phone answers a new device with its own beacon  (Android SDK built for x86_64 on port 47362)
+PASS  pairing code dialog
+PASS  both sides show the same code  (phone ['525 246'] desktop 525 246)
+PASS  pairing completes on the desktop
+PASS  phone shows the desktop as paired
+PASS  a computer added by its address appears as well
+PASS  text is staged
+PASS  while something waits to be grabbed, the screen is kept on
+PASS  desktop receives the text exactly  (Text.txt)
+PASS  text transfer completes
+PASS  the phone's stage empties once the text is delivered
+PASS  once nothing is waiting, the phone's own screen timeout applies again
+PASS  shared photo is in the phone's gallery  (id 45)
+PASS  a shared photo is staged under its own name
+PASS  desktop receives the shared photo byte for byte  (C:\Users\ADMIN\Desktop\GrabDrop\tools\out-e2e\received\gd-share-test.jpg)
+PASS  shared photo transfer completes
+PASS  the stage empties once the photo is delivered
+PASS  a shared link is staged
+PASS  desktop receives the shared link exactly  (Link.txt)
+      (release build: the debug-only steps, a hand on camera and bulk staging, are skipped)
+PASS  phone shows the catch sheet
+PASS  while a catch is offered, the screen is kept on
+PASS  without hand gestures the catch sheet says to tap Catch
+PASS  desktop reports the drop delivered  (exit 0)
+PASS  phone opens what it caught
+PASS  all 84 formats saved on the phone byte for byte
+      Download   52  e.g. Contract.docx, Main.kt, README.md, Statement.pdf, app.sqlite, app.ts
+      Movies      9  e.g. broadcast.ts, clip.mp4, dvd.mpg, flash.flv, legacy.avi, movie.mov
+      Music      10  e.g. lossless.flac, memo.amr, note.opus, raw-frames.mp3, song.mp3, stream.aac
+      Pictures   13  e.g. animation.gif, bitmap.bmp, design.psd, favicon.ico, future.jxl, iphone.heic
+PASS  photos land in Pictures
+PASS  videos land in Movies
+PASS  audio lands in Music
+PASS  documents land in Download
+PASS  content decides the folder, not a misleading extension  (app.ts in Download, mislabelled.docx in Download)
+PASS  sharing to GrabDrop from another of its screens lands on the home screen, ready to grab
+PASS  removing the staged item empties the stage
+PASS  settings opens from the home screen
+PASS  the open-source licenses open
+PASS  the long notice list scrolls without trouble
+PASS  back returns to Settings
+PASS  and then to the home screen
+40/40 checks passed
+
+== Live camera, Android 16, the shipped universal APK, with the webcam phase (python tools/live_camera_check.py --webcam)
+      camera video: hand-open-close.mp4, 2126 KB, open hand and fist 1.6 s each
+      device: Android API 36, release build of app.grabdrop
+      (dismissed Android's dialog: "System UI isn't responding")
+PASS  app opens
+PASS  pairs with the computer
+PASS  an item is staged
+PASS  through the camera, the app sees the open palm and asks for a fist
+PASS  a still open hand never grabs (15 s watched)
+PASS  app opens again after the reboot
+PASS  still paired after the reboot
+PASS  an item is staged
+PASS  a hand opening then closing in front of the camera grabs it, and the computer gets it (no tap)  (7.2 s after staging)
+PASS  the stage empties
+PASS  the phone shows the catch sheet
+PASS  a fist opening in front of the camera catches the drop (no tap)  (5.1 s after the sheet appeared)
+PASS  the computer reports the drop delivered  (exit 0)
+PASS  the caught photo is in Pictures/GrabDrop byte for byte  (/sdcard/Pictures/GrabDrop/camera-catch.jpg)
+PASS  app opens with the webcam as its camera
+      (dismissed Android's dialog: "System UI isn't responding")
+PASS  still paired
+PASS  an item is staged
+PASS  the webcam's frames reach the app through the camera service  (152 frames in 5 s)
+PASS  the camera keeps running on real frames, with no error  (no hand in view 14x, an open palm in view 2x, a hand in view 1x)
+      (what the screen said while watching: no hand in view 14x, an open palm in view 2x, a hand in view 1x; the open-then-closed gesture was seen through the webcam and the computer received the item)
+19/19 checks passed
+
+== A real phone over a real Wi-Fi router, the final build (python tools/phone_check.py); the phone pinned to the
+   router's 5 GHz network, which this computer is on
+      phone: Xiaomi 24117RN76G, Android 16 (API 36), arm64-v8a
+      this computer may tap on the phone
+      phone on Wi-Fi at 192.168.100.20/24; this computer at 192.168.100.40
+PASS  the phone and this computer are on the same network  (192.168.100.20 and 192.168.100.40)
+      GrabDrop folders already on the phone: none (only folders this run creates are removed afterwards)
+PASS  this computer's companion starts and announces itself on the Wi-Fi  (stderr=GrabDrop: receiving as "Desk" on port 48600 into C:\Users\ADMIN\Desktop\GrabDrop\tools\out-phone\received)
+      (touchscreen watcher on /dev/input/event2: it saw 1 touches during the install prompt; it sees fingers, so a hand step with no touch was not a tap)
+PASS  the debug build installs on the phone  (Success)
+PASS  debug build: GrabDrop asks for no Bluetooth permission (it uses none)  (9 permissions requested: ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE, CAMERA, CHANGE_WIFI_MULTICAST_STATE, FOREGROUND_SERVICE, FOREGROUND_SERVICE_DATA_SYNC, INTERNET, POST_NOTIFICATIONS, VIBRATE)
+PASS  GrabDrop opens on the phone
+PASS  the computer appears on the phone on its own, from its beacons over your Wi-Fi
+      (the computer heard the phone's own beacon from 192.168.100.20 8 s after it started, and answers it directly every few seconds)
+PASS  pairing code dialog
+PASS  the phone and the computer show the same code  (phone ['320 018'] computer 320 018)
+PASS  pairing completes over Wi-Fi
+PASS  the phone shows the computer as paired
+PASS  text is staged
+PASS  while it waits to be grabbed, the phone keeps its screen on
+PASS  the computer receives the text exactly, over Wi-Fi
+PASS  the phone's stage empties once delivered
+PASS  then the phone's own screen timeout applies again
+PASS  debug build: an item is staged
+PASS  debug build: the phone's camera and hand model are running (the app asks for a hand)  (the hand grabbed it before the hint could be read)
+PASS  debug build: your hand grabbed it in front of the phone's own camera, and the computer got it over Wi-Fi (no tap)  (before the prompt; no finger touched the screen; the hand model fired the gesture)
+      (hand readings: 30 frames with a hand: open palm 19, fist 11, other 0; hand size 0.37-0.78 of the frame; left-or-right certainty 0.59-0.99; events Grab)
+PASS  before the offer, GrabDrop leaves the screen to the phone's own timeout
+PASS  the phone shows the catch sheet (the drop reached it over Wi-Fi)  (on screen)
+PASS  while a catch is offered, the phone keeps its screen on
+      (the offer reached the phone 0.7 s after it was sent)
+PASS  your hand opening in front of the phone caught it (no tap)  (0 s after the prompt; no finger touched the screen; the hand model fired the gesture)
+      (hand readings: 15 frames with a hand: open palm 5, fist 8, other 2; hand size 0.37-0.86 of the frame; left-or-right certainty 0.94-1.00; events Release)
+PASS  the computer reports the photo delivered  (exit 0)
+PASS  the caught photo is in Pictures/GrabDrop byte for byte  (/sdcard/Pictures/GrabDrop/hand-catch.jpg)
+PASS  the phone shows the catch sheet for 84 files  (on screen)
+      (the offer reached the phone 0.9 s after it was sent)
+PASS  the computer reports all 84 delivered over Wi-Fi  (exit 0)
+PASS  the phone opens what it caught
+PASS  all 84 formats saved on the phone byte for byte
+      Download   51  e.g. Contract.docx, Main.kt, README.md, Statement.pdf, app.sqlite, app.ts
+      Movies      9  e.g. broadcast.ts, clip.mp4, dvd.mpg, flash.flv, legacy.avi, movie.mov
+      Music      11  e.g. lossless.flac, memo.amr, note.opus, podcast.ogg, raw-frames.mp3, song.mp3
+      Pictures   13  e.g. animation.gif, bitmap.bmp, design.psd, favicon.ico, future.jxl, iphone.heic
+PASS  photos land in Pictures
+PASS  videos land in Movies
+PASS  audio lands in Music
+PASS  documents land in Download
+PASS  content decides the folder, not a misleading extension  (app.ts in Download, mislabelled.docx in Download)
+PASS  84 files staged on the phone's home screen
+PASS  all 84 reach the computer over Wi-Fi  (84 done, 0 failed)
+PASS  every format arrives on the computer byte for byte
+PASS  the shipped arm64 APK from dist/ installs over the debug build  (Success)
+PASS  it is the release build
+PASS  shipped build: GrabDrop asks for no Bluetooth permission (it uses none)  (9 permissions requested: ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE, CAMERA, CHANGE_WIFI_MULTICAST_STATE, FOREGROUND_SERVICE, FOREGROUND_SERVICE_DATA_SYNC, INTERNET, POST_NOTIFICATIONS, VIBRATE)
+PASS  the shipped build opens with the camera allowed
+PASS  the pairing survives the update
+PASS  shipped build: an item is staged
+PASS  shipped build: the phone's camera and hand model are running (the app asks for a hand)
+PASS  shipped build: your hand grabbed it in front of the phone's own camera, and the computer got it over Wi-Fi (no tap)  (5 s after the prompt; no finger touched the screen; the shipped build logs no hand readings)
+PASS  GrabDrop's connections went only to devices on the local network, none to the internet  (178 readings, one a second; addresses: 192.168.100.40)
+PASS  GrabDrop used no mobile data (Android's own per-app count)  (Wi-Fi 217,551 bytes, mobile data 0 bytes)
+      cleanup: GrabDrop folders this run created: Pictures, Movies, Music, Download; still there afterwards: none; GrabDrop is uninstalled
+46/46 checks passed
+
+== Earlier real-phone runs, before the fixes they led to (kept as evidence; logs in tools/)
+
+-- out-phone-run1.log: no tally (the run stopped)
+   The first run, on the build before the evening's fixes. The phone's USB cable came loose right after the hand grab:
+   the two FAIL lines are the run no longer able to read the phone's screen, and it ended without a tally. The photo
+   being dropped was later found on the phone byte for byte (checked by hand once the phone was back, not logged);
+   how it was caught was not recorded.
+   FAIL  the phone shows the catch sheet (the drop reached it over Wi-Fi)
+   FAIL  while a catch is offered, the phone keeps its screen on
+
+-- out-phone-run2.log: 39/43 checks passed
+   The no-internet audit never sampled: Android 16's package dump says appId=, not userId= (test fixed).
+   The pairing dialog and the catch were done by the person before the test could read them (test now reads the
+   code from the first screen reading that shows the dialog, and logs hands and touches from before each step).
+   FAIL  pairing code dialog
+   FAIL  the phone and the computer show the same code  (phone [] computer 263 080)
+   FAIL  the phone shows the catch sheet (the drop reached it over Wi-Fi)
+   FAIL  while a catch is offered, the phone keeps its screen on
+
+-- out-phone-run3.log: 32/45 checks passed
+   The photo was caught by a finger tap on Catch (the phone's input log: 81 ms between touch and release); the new
+   hand check refused to call it a hand catch. The phone then moved between the router's two Wi-Fi networks and
+   came back at a new address, and the test kept offering the 84 files to the old one (test now asks again).
+   FAIL  the phone shows the catch sheet (the drop reached it over Wi-Fi)
+   FAIL  while a catch is offered, the phone keeps its screen on
+   FAIL  your hand opening in front of the phone caught it (no tap)  (before the prompt; but the hand log shows no open-hand gesture, so it was not the hand)
+   FAIL  the phone shows the catch sheet for 84 files
+   FAIL  the computer reports all 84 delivered over Wi-Fi  (exit 3)
+   FAIL  the phone opens what it caught
+   FAIL  all 84 formats saved on the phone byte for byte  (photo.jpg, screenshot.png, animation.gif, bitmap.bmp, sticker.webp, iphone.heic, modern.avif, scan.tiff, design.psd, favicon.ico)
+   FAIL  photos land in Pictures
+   FAIL  videos land in Movies
+   FAIL  audio lands in Music
+   FAIL  documents land in Download
+   FAIL  content decides the folder, not a misleading extension  (app.ts in None, mislabelled.docx in None)
+   FAIL  shipped build: the phone's camera and hand model are running (the app asks for a hand)
+
+-- out-phone-run4.log: 39/47 checks passed
+   The phone's address changed right before the photo was offered: GrabDrop's sender tried once and never again, so
+   the phone never saw the offer (fixed in the core: offers retry at the device's newest address; NodeTest +5).
+   The phone never heard the computer's beacons; the desktop companion only broadcast and never answered a phone
+   (fixed: it answers each phone it hears, as phones do). The shipped build's hand grab did not arrive in 240 s.
+   FAIL  the computer appears on the phone on its own, from its beacons over your Wi-Fi
+   FAIL  the phone shows the catch sheet (the drop reached it over Wi-Fi)
+   FAIL  while a catch is offered, the phone keeps its screen on
+   FAIL  your hand opening in front of the phone caught it (no tap)  (not caught in time)
+   FAIL  the computer reports the photo delivered  (exit 3)
+   FAIL  the caught photo is in Pictures/GrabDrop byte for byte
+   FAIL  the phone shows the catch sheet for 84 files
+   FAIL  shipped build: your hand grabbed it in front of the phone's own camera, and the computer got it over Wi-Fi (no tap)  (no grab in 240 s)
+
+-- out-phone-run5.log: 44/46 checks passed
+   The fixed build. Everything passed but two: the photo was caught with a finger tap (the touch watcher saw the
+   finger; the camera saw no hand), and the 84-file sheet check still trusted screen readings alone and missed a
+   quick catch (it now also reads the screen-on flag). The final run above repeats it with the catch done by hand.
+   FAIL  your hand opening in front of the phone caught it (no tap)  (before the prompt; a finger touched the screen 1 time meanwhile, so it was not provably the hand; the hand log shows no such gesture)
+   FAIL  the phone shows the catch sheet for 84 files
+
+== Desktop companion (python tools/cli_pairing_check.py)
+PASS  serve starts
+PASS  a second serve refuses a port that is taken  (exit 1)
+PASS  the keyboard is asked to compare codes  (Phone wants to pair. Does it show 651 977? Type y and press Enter if it does, anything else to refuse.)
+PASS  answering y pairs  (exit 0)
+PASS  asked again for the second device
+PASS  answering n refuses  (exit 1)
+PASS  the offer arrives
+PASS  Enter catches it and the bytes match  (exit 0)
+PASS  beacons leave on every network this computer is on  (192.168.100.40: 8)
+PASS  a phone announcing itself is answered directly, once within the cooldown  (1 direct replies to two announcements a second apart)
+PASS  the computer reports each phone it hears, once  (FakePhone at 127.0.0.2)
+11/11 checks passed
+

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">GrabDrop</string>
+    <string name="share_target_label">Grab with GrabDrop</string>
+    <string name="channel_transfers">Transfers in progress</string>
+    <string name="channel_transfers_description">Shows progress while files move between phones.</string>
+    <string name="channel_received">Received items</string>
+    <string name="channel_received_description">Tells you when something has been dropped on this phone.</string>
+    <string name="notification_sending">Sending to %1$s</string>
+    <string name="notification_receiving">Receiving from %1$s</string>
+    <string name="notification_transfers">%1$d transfers in progress</string>
+    <string name="notification_received_title">Caught from %1$s</string>
+    <string name="notification_cancel">Cancel</string>
+    <string name="channel_ready">Ready mode</string>
+    <string name="channel_ready_description">Shows while GrabDrop is ready to catch with the app closed.</string>
+    <string name="channel_catch">Something to catch</string>
+    <string name="channel_catch_description">Tells you when a paired phone is holding something for you.</string>
+    <string name="ready_title">GrabDrop is ready</string>
+    <string name="ready_stop">Turn off</string>
+    <string name="ready_tile">GrabDrop ready</string>
+    <string name="ready_offer_title">%1$s is holding something for you</string>
+    <string name="ready_offer_hand">Open your hand over this phone to catch it.</string>
+    <string name="ready_catch">Catch</string>
+    <string name="ready_not_now">Not now</string>
+</resources>

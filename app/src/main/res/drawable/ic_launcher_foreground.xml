@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An orb holding a document above a cupped hand: grab, carry, drop. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#7AA2FF"
+        android:pathData="M54,24a22,22 0,1 1,0 44a22,22 0,1 1,0 -44z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M47,34h9l7,7v17a2,2 0,0 1,-2 2h-14a2,2 0,0 1,-2 -2v-22a2,2 0,0 1,2 -2z" />
+    <path
+        android:fillColor="#C9D6FF"
+        android:pathData="M56,34l7,7h-5a2,2 0,0 1,-2 -2z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFB86B"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:pathData="M31,72q23,16 46,0" />
+</vector>

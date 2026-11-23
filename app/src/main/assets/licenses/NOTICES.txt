@@ -1,0 +1,27 @@
+GrabDrop is built with the open-source software listed below. Thank you to everyone who made it.
+
+GOOGLE MEDIAPIPE (HAND TRACKING)
+
+com.google.mediapipe:tasks-vision 1.2.0 and tasks-core 1.2.0. Copyright Google LLC. Apache License 2.0.
+
+GrabDrop ships a modified tasks-core: the three classes that report usage statistics to Google (TasksStatsLoggerFactory, TasksStatsProtoLogger and RemoteLoggingClient) were removed, and GrabDrop provides its own TasksStatsLoggerFactory that returns MediaPipe's built-in no-op logger. Nothing else was changed. The privacy notice at the top of MediaPipe's notices describes those usage statistics; this build does not send them.
+
+MediaPipe's own notice file, with the licenses of every component compiled into it (Abseil, Protocol Buffers, Guava, Flogger, Dagger, the Checker Framework and many more), is reproduced in full under "MediaPipe notices" below.
+
+HAND LANDMARK MODEL
+
+hand_landmarker.task (float16, version 1), from Google MediaPipe. Apache License 2.0.
+
+ANDROID JETPACK (ANDROIDX)
+
+Compose (UI, Foundation, Animation, Material 3), Activity, Core, Lifecycle, CameraX, ExifInterface, Annotation, Collection, SavedState, Startup, Emoji2, Window, Tracing, ProfileInstaller and their dependencies. Copyright The Android Open Source Project. Apache License 2.0.
+
+KOTLIN
+
+Kotlin standard library and kotlinx.coroutines. Copyright JetBrains s.r.o. and Kotlin Programming Language contributors. Apache License 2.0.
+
+JSPECIFY
+
+org.jspecify:jspecify. Copyright The JSpecify Authors. Apache License 2.0.
+
+The full text of the Apache License 2.0 follows under "Apache License 2.0".

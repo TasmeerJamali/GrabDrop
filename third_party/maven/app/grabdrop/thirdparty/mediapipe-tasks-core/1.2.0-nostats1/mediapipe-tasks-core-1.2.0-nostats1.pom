@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>app.grabdrop.thirdparty</groupId>
+  <artifactId>mediapipe-tasks-core</artifactId>
+  <version>1.2.0-nostats1</version>
+  <packaging>aar</packaging>
+  <description>com.google.mediapipe:tasks-core:1.2.0 with the usage-statistics logger removed. See third_party/README.md.</description>
+  <licenses>
+    <license>
+      <name>The Apache Software License, Version 2.0</name>
+      <url>http://www.apache.org/licenses/LICENSE-2.0.txt</url>
+    </license>
+  </licenses>
+  <dependencies>
+    <dependency><groupId>com.google.flogger</groupId><artifactId>flogger</artifactId><version>0.6</version><scope>compile</scope></dependency>
+    <dependency><groupId>com.google.flogger</groupId><artifactId>flogger-system-backend</artifactId><version>0.6</version><scope>compile</scope></dependency>
+    <dependency><groupId>com.google.guava</groupId><artifactId>guava</artifactId><version>27.0.1-android</version><scope>compile</scope></dependency>
+    <dependency><groupId>com.google.protobuf</groupId><artifactId>protobuf-javalite</artifactId><version>4.26.1</version><scope>compile</scope></dependency>
+  </dependencies>
+</project>

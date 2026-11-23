@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Photos taken with the in-app camera button before they are grabbed. -->
+    <cache-path name="captures" path="captures/" />
+    <!-- Received text snippets, so they can be shared or opened. -->
+    <files-path name="texts" path="texts/" />
+    <!-- Android 8/9 without storage permission: received files land in the app's own folder. -->
+    <external-files-path name="received" path="." />
+    <!-- Android 8/9 with storage permission: the shared GrabDrop folders. -->
+    <external-path name="pictures" path="Pictures/GrabDrop/" />
+    <external-path name="movies" path="Movies/GrabDrop/" />
+    <external-path name="music" path="Music/GrabDrop/" />
+    <external-path name="downloads" path="Download/GrabDrop/" />
+</paths>
