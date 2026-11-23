@@ -156,7 +156,8 @@ object Chime {
      * reported each time it is read whole; callers keep what they need.
      */
     class Listener(private val rate: Int, private val threshold: Double = 0.30, val band: Band = Band.AUDIBLE) {
-        private val template = chirp(rate, band)
+        private val bandFilter = BandFilter.forBand(rate, band)
+        private val template = BandFilter.forBand(rate, band).applyTo(chirp(rate, band))
         private val fftSize = Integer.highestOneBit(template.size * 4 - 1) shl 1
         private val hop = fftSize - template.size
         private val templateSpectrum: Pair<DoubleArray, DoubleArray>
@@ -193,7 +194,7 @@ object Chime {
 
         fun feed(pcm: ShortArray, offset: Int = 0, length: Int = pcm.size - offset): List<Message> {
             ensure(size + length)
-            for (i in 0 until length) buf[size + i] = pcm[offset + i] / 32768.0
+            for (i in 0 until length) buf[size + i] = bandFilter.step(pcm[offset + i] / 32768.0)
             size += length
             val heard = ArrayList<Message>()
             scan()
@@ -357,6 +358,79 @@ object Chime {
             s1 = s
         }
         return s1 * s1 + s2 * s2 - coeff * s1 * s2
+    }
+}
+
+/**
+ * Cascaded biquad filter that keeps only a chime band's frequencies before chirp correlation and tone
+ * reading. Without it, low-frequency speech or AC hum dominates the full-band window energy and pushes
+ * a quiet 17–20 kHz chime's normalised correlation score below threshold even when the high band is clean.
+ */
+internal class BandFilter(private val stages: List<Biquad>) {
+    fun step(x: Double): Double {
+        var y = x
+        for (s in stages) y = s.step(y)
+        return y
+    }
+
+    fun applyTo(samples: DoubleArray): DoubleArray = DoubleArray(samples.size) { step(samples[it]) }
+
+    internal class Biquad(
+        private val b0: Double,
+        private val b1: Double,
+        private val b2: Double,
+        private val a1: Double,
+        private val a2: Double,
+    ) {
+        private var z1 = 0.0
+        private var z2 = 0.0
+
+        fun step(x: Double): Double {
+            val y = b0 * x + z1
+            z1 = b1 * x - a1 * y + z2
+            z2 = b2 * x - a2 * y
+            return y
+        }
+
+        companion object {
+            fun highPass(rate: Int, cutoffHz: Double, q: Double): Biquad {
+                val w0 = 2.0 * PI * cutoffHz / rate
+                val c = cos(w0)
+                val alpha = sin(w0) / (2.0 * q)
+                val a0 = 1.0 + alpha
+                return Biquad((1.0 + c) / 2.0 / a0, -(1.0 + c) / a0, (1.0 + c) / 2.0 / a0, -2.0 * c / a0, (1.0 - alpha) / a0)
+            }
+
+            fun lowPass(rate: Int, cutoffHz: Double, q: Double): Biquad {
+                val w0 = 2.0 * PI * cutoffHz / rate
+                val c = cos(w0)
+                val alpha = sin(w0) / (2.0 * q)
+                val a0 = 1.0 + alpha
+                return Biquad((1.0 - c) / 2.0 / a0, (1.0 - c) / a0, (1.0 - c) / 2.0 / a0, -2.0 * c / a0, (1.0 - alpha) / a0)
+            }
+        }
+    }
+
+    companion object {
+        private const val BUTTER4_Q1 = 0.541196100146197
+        private const val BUTTER4_Q2 = 1.3065629648763766
+        private const val BUTTER2_Q = 0.7071067811865476
+
+        fun forBand(rate: Int, band: Chime.Band): BandFilter = when (band) {
+            Chime.Band.AUDIBLE -> BandFilter(
+                listOf(
+                    Biquad.highPass(rate, 850.0, BUTTER4_Q1),
+                    Biquad.highPass(rate, 850.0, BUTTER4_Q2),
+                    Biquad.lowPass(rate, 7_500.0, BUTTER2_Q),
+                ),
+            )
+            Chime.Band.QUIET -> BandFilter(
+                listOf(
+                    Biquad.highPass(rate, 14_500.0, BUTTER4_Q1),
+                    Biquad.highPass(rate, 14_500.0, BUTTER4_Q2),
+                ),
+            )
+        }
     }
 }
 

@@ -203,16 +203,28 @@ fun AppRoot(vm: AppViewModel) {
         result[Manifest.permission.CAMERA]?.let { cameraGranted = it }
     }
     // Android 13+: Wi-Fi Direct (the phone-to-phone link with no network) needs Nearby devices, which
-    // GrabDrop declares as never used for location. Asked for when it is needed: GrabDrop is running and
-    // this phone shares no Wi-Fi with anyone (on a Wi-Fi the link is not used, so nobody is asked).
+    // GrabDrop declares as never used for location. Asked for when it is needed: when off Wi-Fi, or on
+    // a client-isolated Wi-Fi where paired phones stay unreachable for several seconds.
     var askedNearby by rememberSaveable { mutableStateOf(false) }
     val nearbyPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
-    val needsNearby = Build.VERSION.SDK_INT >= 33 && ui.running && ui.direct.supported && !ui.network.onLocalNetwork &&
+    val needsNearbyOffline = Build.VERSION.SDK_INT >= 33 && ui.running && ui.direct.supported && !ui.network.onLocalNetwork &&
         !hasPermission(context, Manifest.permission.NEARBY_WIFI_DEVICES)
-    LaunchedEffect(needsNearby) {
-        if (needsNearby && !askedNearby && !cameraWanted) {
+    val needsNearbyIsolatedLan = Build.VERSION.SDK_INT >= 33 && ui.running && ui.direct.supported && ui.network.onLocalNetwork &&
+        ui.devices.any { it.paired } && ui.devices.none { it.online } &&
+        !hasPermission(context, Manifest.permission.NEARBY_WIFI_DEVICES)
+    LaunchedEffect(needsNearbyOffline) {
+        if (needsNearbyOffline && !askedNearby && !cameraWanted) {
             askedNearby = true
             nearbyPermission.launch(Manifest.permission.NEARBY_WIFI_DEVICES)
+        }
+    }
+    LaunchedEffect(needsNearbyIsolatedLan) {
+        if (needsNearbyIsolatedLan && !askedNearby && !cameraWanted) {
+            delay(10_000L)
+            if (!askedNearby && !cameraWanted && !hasPermission(context, Manifest.permission.NEARBY_WIFI_DEVICES)) {
+                askedNearby = true
+                nearbyPermission.launch(Manifest.permission.NEARBY_WIFI_DEVICES)
+            }
         }
     }
 

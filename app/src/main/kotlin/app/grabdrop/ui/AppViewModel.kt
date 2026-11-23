@@ -141,6 +141,14 @@ private const val CATCH_KEYS_MS = 10 * 60_000L
 private const val CAUGHT_MEMORY_MS = 10 * 60_000L
 
 /**
+ * Whether turning the phone face down should start beaming automatically (the pour). Only when offline
+ * on Home with something staged and no active network transfer in flight — on Wi-Fi, setting a phone
+ * face down on a desk or holding it overhead must never cancel a Wi-Fi grab or launch a strobe beam.
+ */
+fun canAutoPour(onHome: Boolean, somethingStaged: Boolean, running: Boolean, onLocalNetwork: Boolean, outgoing: OutgoingState?): Boolean =
+    onHome && somethingStaged && running && !onLocalNetwork && outgoing != OutgoingState.CLAIMED && outgoing != OutgoingState.TRANSFERRING
+
+/**
  * What a recognised gesture means right now. Catching an offer always beats putting back this
  * phone's own item, and a grab needs something staged, nothing already on offer and the home screen.
  */
@@ -227,11 +235,20 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         // A beam held over this phone, while it has nothing of its own staged (it is the one receiving).
         viewModelScope.launch { hands.beams.collect { if (_screen.value == Screen.Home && _stage.value == null) beamIn(front = true) } }
         viewModelScope.launch {
-            combine(_screen, _stage) { screen, stage -> screen == Screen.Home && stage != null }.collect { pourable ->
+            combine(_screen, _stage, controller.ui) { screen, stage, ui ->
+                canAutoPour(screen == Screen.Home, stage != null, ui.running, ui.network.onLocalNetwork, ui.snapshot.outgoing?.state)
+            }.collect { pourable ->
                 if (pourable) flip.start() else flip.stop()
             }
         }
-        viewModelScope.launch { flip.faceDown.collect { down -> if (down && _screen.value == Screen.Home && _stage.value != null) beamOut(poured = true) } }
+        viewModelScope.launch {
+            flip.faceDown.collect { down ->
+                val ui = controller.ui.value
+                if (down && canAutoPour(_screen.value == Screen.Home, _stage.value != null, ui.running, ui.network.onLocalNetwork, ui.snapshot.outgoing?.state)) {
+                    beamOut(poured = true)
+                }
+            }
+        }
         viewModelScope.launch { settings.sensitivity.collect { hands.setMinHandSize(it.minHandSize) } }
         viewModelScope.launch { settings.haptics.collect { haptics.enabled = it } }
         viewModelScope.launch { settings.handDebug.collect { hands.debug = it } }
@@ -433,7 +450,10 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
     fun back(): Boolean {
         val current = _screen.value
         if (current == Screen.Home) return false
-        if (current is Screen.BeamIn) beamCatcher = null
+        if (current is Screen.BeamIn) {
+            beamCatcher = null
+            ChimeSpeaker.cancelPending()
+        }
         // The licenses page is opened from Settings, so back returns there.
         _screen.value = if (current == Screen.Licenses) Screen.Settings else Screen.Home
         return true
@@ -570,8 +590,8 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
         val earlier = stream?.let { caughtBeams[it] }?.takeIf { System.currentTimeMillis() - it.first < CAUGHT_MEMORY_MS }
         if (stream != null && earlier != null) {
             val m = Chime.Message(Chime.Kind.CAUGHT, stream, 100)
-            // It missed the first "caught it": this time audibly.
-            ChimeSpeaker.play(app, m, m)
+            // It missed the first "caught it": this time audibly, preempting any queued KEY chimes.
+            ChimeSpeaker.play(app, m, m, urgent = true)
             beamCatcher = null
             say("Already caught that beam; nothing saved twice")
             _screen.value = earlier.second
@@ -617,14 +637,15 @@ class AppViewModel(private val app: Application) : AndroidViewModel(app) {
             if (whole && stream != null) {
                 val m = Chime.Message(Chime.Kind.CAUGHT, stream, 100)
                 if (catcher != null && catcher.quiet.band == Chime.Band.QUIET) {
-                    // Above hearing first. The beaming phone stops beaming the moment it hears it: if its
-                    // beam is still in view a moment after, it did not, so the chime goes again audibly.
-                    val playing = ChimeSpeaker.play(app, m, m, band = Chime.Band.QUIET)
+                    // Above hearing first, preempting any queued KEY chimes so CAUGHT never stalls behind them.
+                    // The beaming phone stops beaming the moment it hears it: if its beam is still in view a
+                    // moment after, it did not, so the chime goes again audibly.
+                    val playing = ChimeSpeaker.play(app, m, m, band = Chime.Band.QUIET, urgent = true)
                     withContext(Dispatchers.IO) { runCatching { playing.get(6, java.util.concurrent.TimeUnit.SECONDS) } }
                     delay(QUIET_CAUGHT_CHECK_MS)
-                    if (catcher.ui.value.inView) ChimeSpeaker.play(app, m, m)
+                    if (catcher.ui.value.inView) ChimeSpeaker.play(app, m, m, urgent = true)
                 } else {
-                    ChimeSpeaker.play(app, m, m)
+                    ChimeSpeaker.play(app, m, m, urgent = true)
                 }
             }
             beamCatcher = null

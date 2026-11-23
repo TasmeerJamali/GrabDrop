@@ -292,4 +292,38 @@ class ChimeTest {
         val x = room(chime, rate, 2.0, 0.5, 0.8, 0.0, 10)
         assertEquals(emptyList(), listen(x, rate))
     }
+
+    /**
+     * Loud room rumble and speech (100–3,500 Hz, far louder than an attenuated 17–20 kHz chime) must
+     * not drown out the quiet band: energy normalisation stays within the band.
+     */
+    @Test
+    fun aQuietChimeIsHeardOverLoudSpeechAndRoomRumble() {
+        for (rate in listOf(48_000, 44_100)) {
+            val chime = speaker(toDouble(Chime.encode(caught, rate, Chime.Band.QUIET)), rate)
+            val x = room(chime, rate, 2.5, 0.7, gain = 0.08, noise = 0.005, seed = 41L + rate)
+            // Add loud AC hum + speech-like formants (120 Hz..3,200 Hz) summing to ~0.45 amplitude (5–10x the quiet chime).
+            val freqs = doubleArrayOf(120.0, 240.0, 480.0, 950.0, 1_850.0, 3_100.0)
+            val amps = doubleArrayOf(0.14, 0.12, 0.10, 0.08, 0.06, 0.05)
+            for (i in x.indices) {
+                var speech = 0.0
+                for (k in freqs.indices) speech += amps[k] * sin(2 * PI * freqs[k] * i / rate)
+                x[i] = (x[i] + speech).coerceIn(-0.95, 0.95)
+            }
+            assertEquals(listOf(caught), listen(x, rate, seed = 99L, band = Chime.Band.QUIET), "at $rate Hz over speech+hum")
+        }
+    }
+
+    /** Loud low-frequency rumble (50–350 Hz) must not drown out an audible chime either. */
+    @Test
+    fun anAudibleChimeIsHeardOverHeavyLowFrequencyRumble() {
+        val rate = 48_000
+        val chime = toDouble(Chime.encode(caught, rate, Chime.Band.AUDIBLE))
+        val x = room(chime, rate, 2.5, 0.6, gain = 0.12, noise = 0.01, seed = 55L)
+        for (i in x.indices) {
+            val rumble = 0.25 * sin(2 * PI * 60.0 * i / rate) + 0.22 * sin(2 * PI * 180.0 * i / rate) + 0.18 * sin(2 * PI * 320.0 * i / rate)
+            x[i] = (x[i] + rumble).coerceIn(-0.95, 0.95)
+        }
+        assertEquals(listOf(caught), listen(x, rate, seed = 56L, band = Chime.Band.AUDIBLE))
+    }
 }

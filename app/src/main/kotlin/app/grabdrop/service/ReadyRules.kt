@@ -18,7 +18,8 @@ object ReadyRules {
         cameraGranted: Boolean,
         screenOn: Boolean,
         gesturesSupported: Boolean,
-    ): Boolean = readyOn && !appVisible && offerWaiting && cameraGranted && screenOn && gesturesSupported
+        unlocked: Boolean = true,
+    ): Boolean = readyOn && !appVisible && offerWaiting && cameraGranted && screenOn && gesturesSupported && unlocked
 
     /** Whether to show the heads-up "drop it here" notice for a waiting offer (GrabDrop's own sheet shows it when on screen). */
     fun announces(readyOn: Boolean, appVisible: Boolean, offerWaiting: Boolean): Boolean = readyOn && !appVisible && offerWaiting

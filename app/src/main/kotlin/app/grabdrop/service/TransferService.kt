@@ -89,6 +89,12 @@ class TransferService : LifecycleService() {
         return START_NOT_STICKY
     }
 
+    /** Android 15+ enforces a daily 6-hour cap on dataSync foreground services: stop cleanly instead of crashing. */
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
     override fun onDestroy() {
         if (holding) graph.controller.release()
         holding = false

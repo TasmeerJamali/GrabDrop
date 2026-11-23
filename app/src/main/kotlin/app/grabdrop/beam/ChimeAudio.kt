@@ -5,15 +5,18 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.AudioTrack
 import android.media.MediaRecorder
+import android.os.Build
 import android.util.Log
 import androidx.core.content.ContextCompat
 import app.grabdrop.BuildConfig
 import app.grabdrop.core.beam.Chime
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.max
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -31,19 +34,60 @@ object DebugBeam {
     @Volatile var secret: ByteArray? = null
 }
 
+/** Why the catching phone's chime may not reach the beaming phone's microphone. */
+enum class SpeakerIssue { OK, MUTED, EXTERNAL_OUTPUT }
+
 /** Plays the beam's answers by sound: the catching phone's side of the way back. */
 object ChimeSpeaker {
     /** One chime at a time: answers queue up rather than talk over each other. */
     private val queue = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "grabdrop-chime").apply { isDaemon = true } }
+    private val generation = AtomicInteger(0)
+    private val signal = Object()
+
+    /** Checks whether media volume is muted or audio is routed to headphones/Bluetooth instead of the speaker. */
+    fun checkSpeaker(context: Context): SpeakerIssue {
+        val am = context.applicationContext.getSystemService(AudioManager::class.java) ?: return SpeakerIssue.OK
+        if (am.getStreamVolume(AudioManager.STREAM_MUSIC) == 0) return SpeakerIssue.MUTED
+        val outputs = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+        val external = outputs.any { d ->
+            when (d.type) {
+                AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+                AudioDeviceInfo.TYPE_WIRED_HEADSET,
+                AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+                AudioDeviceInfo.TYPE_USB_HEADSET,
+                -> true
+                else -> Build.VERSION.SDK_INT >= 31 && (d.type == AudioDeviceInfo.TYPE_BLE_HEADSET || d.type == AudioDeviceInfo.TYPE_BLE_SPEAKER)
+            }
+        }
+        return if (external) SpeakerIssue.EXTERNAL_OUTPUT else SpeakerIssue.OK
+    }
+
+    /** Stops any queued or in-progress chimes (e.g., when leaving the catch screen or preempting with CAUGHT). */
+    fun cancelPending() {
+        generation.incrementAndGet()
+        synchronized(signal) { signal.notifyAll() }
+    }
 
     /**
      * Plays [messages] one after another (a short pause between) in [band], off the main thread. The
      * future completes once they have played (or failed to), so a caller can watch what the other phone
-     * did next.
+     * did next. With [urgent], any older queued or currently playing batch (such as an 8-second KEY
+     * sequence) is preempted immediately so CAUGHT never stalls behind it.
      */
-    fun play(context: Context, vararg messages: Chime.Message, band: Chime.Band = Chime.Band.AUDIBLE): java.util.concurrent.Future<*> {
+    fun play(
+        context: Context,
+        vararg messages: Chime.Message,
+        band: Chime.Band = Chime.Band.AUDIBLE,
+        urgent: Boolean = false,
+    ): java.util.concurrent.Future<*> {
         val app = context.applicationContext
+        val myGen = if (urgent) {
+            generation.incrementAndGet().also { synchronized(signal) { signal.notifyAll() } }
+        } else {
+            generation.get()
+        }
         return queue.submit(Runnable {
+            if (generation.get() != myGen) return@Runnable
             try {
                 val rate = app.getSystemService(AudioManager::class.java)?.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE)?.toIntOrNull() ?: 48_000
                 val gap = rate / 5
@@ -54,6 +98,7 @@ object ChimeSpeaker {
                     p.copyInto(pcm, at)
                     at += p.size + gap
                 }
+                if (generation.get() != myGen) return@Runnable
                 val track = AudioTrack.Builder()
                     .setAudioAttributes(
                         AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build(),
@@ -62,15 +107,24 @@ object ChimeSpeaker {
                     .setTransferMode(AudioTrack.MODE_STATIC)
                     .setBufferSizeInBytes(pcm.size * 2)
                     .build()
+                var preempted = false
                 try {
                     track.write(pcm, 0, pcm.size)
                     track.play()
-                    Thread.sleep(pcm.size * 1000L / rate + 150)
+                    val endAt = android.os.SystemClock.elapsedRealtime() + pcm.size * 1000L / rate + 150
+                    synchronized(signal) {
+                        while (generation.get() == myGen) {
+                            val left = endAt - android.os.SystemClock.elapsedRealtime()
+                            if (left <= 0) break
+                            signal.wait(left)
+                        }
+                    }
+                    preempted = generation.get() != myGen
                     track.stop()
                 } finally {
                     track.release()
                 }
-                if (BuildConfig.DEBUG) Log.d(TAG, "played ${messages.joinToString { "${it.kind} ${it.stream}" }} at $rate Hz, ${band.name.lowercase()}")
+                if (!preempted && BuildConfig.DEBUG) Log.d(TAG, "played ${messages.joinToString { "${it.kind} ${it.stream}" }} at $rate Hz, ${band.name.lowercase()}")
             } catch (e: Exception) {
                 if (BuildConfig.DEBUG) Log.w(TAG, "chime not played: $e")
             }

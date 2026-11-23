@@ -1,5 +1,7 @@
 package app.grabdrop.beam
 
+import app.grabdrop.core.node.OutgoingState
+import app.grabdrop.ui.canAutoPour
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -32,5 +34,20 @@ class FaceDownTest {
         f.reading(-9.8f, 300)
         assertFalse(f.reading(5.0f, 350), "turned back within 350 ms")
         assertFalse(f.reading(-9.8f, 500))
+    }
+
+    @Test
+    fun autoPourOnlyActivatesOfflineOnHome() {
+        assertTrue(canAutoPour(onHome = true, somethingStaged = true, running = true, onLocalNetwork = false, outgoing = null))
+        assertTrue(canAutoPour(onHome = true, somethingStaged = true, running = true, onLocalNetwork = false, outgoing = OutgoingState.BROADCASTING))
+        // On Wi-Fi: never cancel a grab or flash a strobe beam when laid face down.
+        assertFalse(canAutoPour(onHome = true, somethingStaged = true, running = true, onLocalNetwork = true, outgoing = null))
+        assertFalse(canAutoPour(onHome = true, somethingStaged = true, running = true, onLocalNetwork = true, outgoing = OutgoingState.BROADCASTING))
+        // Off Home, nothing staged, not running, or mid-transfer: never auto-pour.
+        assertFalse(canAutoPour(onHome = false, somethingStaged = true, running = true, onLocalNetwork = false, outgoing = null))
+        assertFalse(canAutoPour(onHome = true, somethingStaged = false, running = true, onLocalNetwork = false, outgoing = null))
+        assertFalse(canAutoPour(onHome = true, somethingStaged = true, running = false, onLocalNetwork = false, outgoing = null))
+        assertFalse(canAutoPour(onHome = true, somethingStaged = true, running = true, onLocalNetwork = false, outgoing = OutgoingState.CLAIMED))
+        assertFalse(canAutoPour(onHome = true, somethingStaged = true, running = true, onLocalNetwork = false, outgoing = OutgoingState.TRANSFERRING))
     }
 }

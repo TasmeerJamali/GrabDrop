@@ -163,14 +163,15 @@ fun BeamOutScreen(
     // The way back: the catching phone's chime, heard on this microphone.
     val ear = remember { ChimeEar(context) }
     var micAllowed by remember { mutableStateOf(ear.allowed()) }
-    // Asked before the beam starts, so Android's question never covers the frames; answered either
-    // way (or refused for good, when Android answers at once), the beam starts.
-    var micAnswered by remember { mutableStateOf(micAllowed) }
+    // Asked before the beam starts when face up, so Android's question never covers the frames.
+    // When poured face down over the other phone, start beaming immediately so the screen is never
+    // stuck behind a hidden permission dialog: BeamKeyLight reads the other phone's key by camera.
+    var micAnswered by remember { mutableStateOf(micAllowed || poured) }
     val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         micAllowed = it
         micAnswered = true
     }
-    LaunchedEffect(Unit) { if (!micAllowed) askMic.launch(Manifest.permission.RECORD_AUDIO) }
+    LaunchedEffect(Unit) { if (!micAllowed && !poured) askMic.launch(Manifest.permission.RECORD_AUDIO) }
     DisposableEffect(micAllowed) {
         if (micAllowed) ear.start()
         onDispose { ear.stop() }
@@ -263,16 +264,31 @@ fun BeamOutScreen(
                         proxy.close()
                     }
                 }
-                releaseCamera()
-                provider.bindToLifecycle(lifecycle, CameraSelector.DEFAULT_FRONT_CAMERA, analysis)
-                bound = provider to analysis
-                if (BuildConfig.DEBUG) Log.d("GrabDropBeam", "looking for the other phone's key by light")
+                fun bind(attempt: Int) {
+                    if (gone.get()) return
+                    try {
+                        releaseCamera()
+                        provider.bindToLifecycle(lifecycle, CameraSelector.DEFAULT_FRONT_CAMERA, analysis)
+                        bound = provider to analysis
+                        if (BuildConfig.DEBUG) Log.d("GrabDropBeam", "looking for the other phone's key by light")
+                    } catch (e: Exception) {
+                        try {
+                            provider.unbind(analysis)
+                        } catch (ignored: Exception) {
+                            // Never bound.
+                        }
+                        if (BuildConfig.DEBUG) Log.w("GrabDropBeam", "key camera refused, try $attempt of $BIND_TRIES: ${e.message?.take(120)}")
+                        if (attempt < BIND_TRIES) main.postDelayed({ bind(attempt + 1) }, BIND_RETRY_MS)
+                    }
+                }
+                bind(1)
             } catch (e: Exception) {
                 if (BuildConfig.DEBUG) Log.w("GrabDropBeam", "no camera for the key by light: ${e.message?.take(120)}")
             }
         }, ContextCompat.getMainExecutor(context))
         onDispose {
             gone.set(true)
+            main.removeCallbacksAndMessages(null)
             bound?.let { (p, a) ->
                 try {
                     p.unbind(a)
@@ -322,7 +338,7 @@ fun BeamOutScreen(
             waitedLong = true
         }
     }
-    val offerOpen = sealed != null && keyRecord == null && !caught && !twoAnswered && onNotPrivate != null && (waitedLong || (micAnswered && !micAllowed))
+    val offerOpen = sealed != null && keyRecord == null && !caught && !twoAnswered && onNotPrivate != null && (waitedLong || (!poured && micAnswered && !micAllowed))
     LaunchedEffect(caught) {
         if (caught) {
             delay(2_200)
@@ -348,6 +364,7 @@ fun BeamOutScreen(
                 val status = when {
                     caught -> "$name arrived whole, by light. No network was used."
                     twoAnswered -> "Two phones answered, so it stopped: a private beam opens for one phone only. Tap Done and beam again."
+                    offerOpen && !micAllowed && poured -> "No key was read by light, and the microphone is off. Hold the phones closer face to face, or send it without privacy."
                     offerOpen && !micAllowed -> "A private beam needs the microphone to hear the other phone's key. Send it without privacy, or tap Done."
                     offerOpen -> "The other phone is not heard, so it cannot open this private beam. Hold the phones closer, or send it without privacy."
                     seen -> listOfNotNull("The other phone sees the beam. Hold still.", privacy, if (estimate > 0) "About $estimate s." else null).joinToString(" ")
@@ -421,7 +438,9 @@ fun BeamInScreen(
     releaseCamera: () -> Unit = {},
 ) {
     val owner = LocalLifecycleOwner.current
+    val context = LocalContext.current
     val ui by catcher.ui.collectAsState()
+    val speakerIssue = remember(ui.records, ui.sealed, ui.locked) { ChimeSpeaker.checkSpeaker(context) }
     val executor = remember { Executors.newSingleThreadExecutor { r -> Thread(r, "grabdrop-beam-in") } }
     var cameraError by remember { mutableStateOf<String?>(null) }
     // This screen's own camera use, given back when it closes (the activity outlives it).
@@ -508,14 +527,23 @@ fun BeamInScreen(
             },
             modifier = Modifier.fillMaxSize(),
         )
+        val speakerHint = if (cameraError == null && ui.done == null) {
+            when (speakerIssue) {
+                SpeakerIssue.OK -> ""
+                SpeakerIssue.MUTED -> " · Unmute media volume for chimes"
+                SpeakerIssue.EXTERNAL_OUTPUT -> " · Disconnect headphones for speaker chimes"
+            }
+        } else {
+            ""
+        }
         val status = when {
                 cameraError != null -> "The camera could not start: $cameraError"
                 ui.done != null -> "Caught. Saving…"
                 ui.failed -> "This private beam would not open with the key that came for this phone. Ask for it again."
-                ui.locked -> "All of it is here. Waiting for the other phone to hear this phone's key (the chimes)…"
-                ui.records == 0 && ui.framesRead == 0 -> "Point the camera at the other phone's beaming screen. No network needed."
+                ui.locked -> "All of it is here. Waiting for the other phone to hear this phone's key (the chimes)…" + speakerHint
+                ui.records == 0 && ui.framesRead == 0 -> "Point the camera at the other phone's beaming screen. No network needed." + speakerHint
                 else -> "Reading the beam: ${(ui.progress * 100).roundToInt()}% of ${sizeText(ui.bytes)}" +
-                    (if (ui.bytesPerSecond > 0) " · ${sizeText(ui.bytesPerSecond)}/s" else "") + if (ui.sealed) " · private" else ""
+                    (if (ui.bytesPerSecond > 0) " · ${sizeText(ui.bytesPerSecond)}/s" else "") + (if (ui.sealed) " · private" else "") + speakerHint
         }
         // Face to face (caught with the front camera, the other phone held face down above): a private
         // beam's key goes back by light as well as by sound, shown on this screen for that phone's camera.

@@ -1,6 +1,7 @@
 package app.grabdrop.service
 
 import android.Manifest
+import android.app.KeyguardManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -50,12 +51,26 @@ class ReadyService : LifecycleService() {
     private var gestures: Job? = null
     private val visible = MutableStateFlow(false)
     private val screenOn = MutableStateFlow(true)
+    private val unlocked = MutableStateFlow(true)
     private lateinit var haptics: Haptics
 
     private val visibility = LifecycleEventObserver { _, _ -> visible.value = appVisible() }
     private val screen = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
-            screenOn.value = i.action != Intent.ACTION_SCREEN_OFF
+            when (i.action) {
+                Intent.ACTION_SCREEN_OFF -> {
+                    screenOn.value = false
+                    unlocked.value = isUnlocked()
+                }
+                Intent.ACTION_SCREEN_ON -> {
+                    screenOn.value = true
+                    unlocked.value = isUnlocked()
+                }
+                Intent.ACTION_USER_PRESENT -> {
+                    screenOn.value = true
+                    unlocked.value = true
+                }
+            }
         }
     }
 
@@ -91,21 +106,30 @@ class ReadyService : LifecycleService() {
             graph.controller.acquire()
             visible.value = appVisible()
             screenOn.value = getSystemService(PowerManager::class.java)?.isInteractive ?: true
+            unlocked.value = isUnlocked()
             ProcessLifecycleOwner.get().lifecycle.addObserver(visibility)
             ContextCompat.registerReceiver(this, screen, IntentFilter().apply {
                 addAction(Intent.ACTION_SCREEN_ON)
                 addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_USER_PRESENT)
             }, ContextCompat.RECEIVER_NOT_EXPORTED)
             watch(camera)
         }
         return START_NOT_STICKY
     }
 
+    /** Android 15+ enforces a daily 6-hour cap on dataSync foreground services: stop cleanly instead of crashing. */
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        stopCamera()
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
     private fun watch(camera: Boolean) {
         lifecycleScope.launch {
             // Keyed by the waiting offer's id: the snapshot changes often, the offer seldom.
-            combine(graph.controller.ui.map { waitingIn(it.snapshot.incomingOffers)?.localId }.distinctUntilChanged(), visible, screenOn) { id, vis, scr ->
-                Triple(id, vis, ReadyRules.watches(true, vis, id != null, camera && cameraGranted(), scr, HAND_GESTURES_SUPPORTED))
+            combine(graph.controller.ui.map { waitingIn(it.snapshot.incomingOffers)?.localId }.distinctUntilChanged(), visible, screenOn, unlocked) { id, vis, scr, unl ->
+                Triple(id, vis, ReadyRules.watches(true, vis, id != null, camera && cameraGranted(), scr, HAND_GESTURES_SUPPORTED, unl))
             }.distinctUntilChanged().collect { (id, vis, want) ->
                 val offer = id?.let { waiting()?.takeIf { o -> o.localId == it } }
                 if (want) startCamera() else stopCamera()
@@ -165,6 +189,8 @@ class ReadyService : LifecycleService() {
     }
 
     private fun appVisible(): Boolean = ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+
+    private fun isUnlocked(): Boolean = !(getSystemService(KeyguardManager::class.java)?.isKeyguardLocked ?: false)
 
     private fun cameraGranted(): Boolean = ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 

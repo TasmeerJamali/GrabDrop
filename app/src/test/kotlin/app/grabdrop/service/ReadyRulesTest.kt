@@ -15,6 +15,7 @@ class ReadyRulesTest {
         assertFalse(ReadyRules.watches(true, false, true, false, true, true), "no camera permission")
         assertFalse(ReadyRules.watches(true, false, true, true, false, true), "screen off")
         assertFalse(ReadyRules.watches(true, false, true, true, true, false), "Android 8: no hand model")
+        assertFalse(ReadyRules.watches(true, false, true, true, true, true, unlocked = false), "lockscreen: do not wake camera while locked")
     }
 
     @Test

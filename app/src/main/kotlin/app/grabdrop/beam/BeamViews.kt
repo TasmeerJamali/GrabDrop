@@ -63,8 +63,8 @@ class BeamView(context: Context, blob: ByteArray, cellPx: Int, val stream: Int =
         private set
     @Volatile private var producing = false
     private var producer: Thread? = null
-    private var vsyncs = 0
-    private var perCode = 4
+    private val framePacer = FramePacer(CODE_FPS)
+    private var perCode = 3
     private val dst = RectF()
 
     /** Frames shown so far, and the grid's size, for the screen's status line. */
@@ -84,7 +84,8 @@ class BeamView(context: Context, blob: ByteArray, cellPx: Int, val stream: Int =
         keepScreenOn = true
         val refresh = display?.refreshRate ?: 60f
         perCode = max(1, (refresh / CODE_FPS).roundToInt())
-        codeRate = refresh / perCode
+        codeRate = CODE_FPS
+        framePacer.reset()
         Choreographer.getInstance().postFrameCallback(this)
     }
 
@@ -126,6 +127,7 @@ class BeamView(context: Context, blob: ByteArray, cellPx: Int, val stream: Int =
         bitmap = Bitmap.createBitmap(g.columns, g.rows, Bitmap.Config.ARGB_8888)
         codewordsPerFrame = g.codewords
         symbols = sender.symbols
+        framePacer.reset()
         producing = true
         producer = Thread({
             try {
@@ -157,8 +159,7 @@ class BeamView(context: Context, blob: ByteArray, cellPx: Int, val stream: Int =
     }
 
     override fun doFrame(frameTimeNanos: Long) {
-        vsyncs++
-        if (!paused && vsyncs % perCode == 0) {
+        if (!paused && framePacer.shouldSwap(frameTimeNanos)) {
             val g = grid
             val b = bitmap
             val frame = ready.poll()
@@ -193,6 +194,28 @@ class BeamView(context: Context, blob: ByteArray, cellPx: Int, val stream: Int =
          */
         const val CODE_FPS = 20f
         private const val TAG = "GrabDropBeam"
+    }
+}
+
+/**
+ * Timestamp-based frame pacer for [BeamView]: advances frames at [targetFps] using actual Choreographer
+ * vsync timestamps rather than a fixed refresh count, so LTPO adaptive displays (switching between
+ * 60, 90 and 120 Hz mid-beam) keep a steady 20 fps without halving speed or overshooting rolling-shutter sync.
+ */
+internal class FramePacer(targetFps: Float = BeamView.CODE_FPS, private val toleranceNanos: Long = 4_000_000L) {
+    private val intervalNanos: Long = (1_000_000_000.0 / targetFps).toLong()
+    private var lastSwapNanos: Long = Long.MIN_VALUE
+
+    fun reset() {
+        lastSwapNanos = Long.MIN_VALUE
+    }
+
+    fun shouldSwap(frameTimeNanos: Long): Boolean {
+        if (lastSwapNanos == Long.MIN_VALUE || frameTimeNanos - lastSwapNanos >= intervalNanos - toleranceNanos) {
+            lastSwapNanos = frameTimeNanos
+            return true
+        }
+        return false
     }
 }
 
