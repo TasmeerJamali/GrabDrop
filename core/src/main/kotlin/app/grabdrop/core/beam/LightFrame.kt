@@ -469,7 +469,10 @@ class LightDecoder {
                     val r = (c shr 16) and 0xff
                     val g = (c shr 8) and 0xff
                     val b = c and 0xff
-                    if (r > 110 && b > 110 && g + 60 < min(r, b)) magenta++ else if (g > 110 && r + 60 < g && b + 60 < g) green++
+                    // Tolerates Night Light / warm white balance (lower blue) and dim screens while still
+                    // rejecting neutral grays, skin/wood tones (b < g) and blue-dominant scenes (r < g).
+                    if (r >= 85 && b >= 65 && g + 40 < min(r, b) && (r + b) > 2 * g + 95) magenta++
+                    else if (g >= 85 && max(r, b) + 40 < g) green++
                     n++
                     x += step
                 }

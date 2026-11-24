@@ -22,11 +22,11 @@ need Android 9 or newer; on Android 8.0
 and 8.1 the Grab, Catch and Put it back buttons do the same (the hand-tracking library cannot run
 there).
 
-1. Copy `dist/GrabDrop-1.4.0-arm64.apk` to each phone and open it. Android asks you to allow
+1. Copy `dist/GrabDrop-1.4.1-arm64.apk` to each phone and open it. Android asks you to allow
    installing apps from that source once. That file suits almost every phone made since 2017; if a
-   phone says the app is not compatible, use `dist/GrabDrop-1.4.0-universal.apk` instead. It installs
+   phone says the app is not compatible, use `dist/GrabDrop-1.4.1-universal.apk` instead. It installs
    over any earlier GrabDrop and keeps its pairings (same signing key). The earlier builds stay in `dist/`.
-   From a computer with USB debugging on: `adb install -r dist/GrabDrop-1.4.0-arm64.apk`
+   From a computer with USB debugging on: `adb install -r dist/GrabDrop-1.4.1-arm64.apk`
 2. Open GrabDrop and allow the camera. The camera only watches for your hand, and nothing it sees
    leaves the phone.
 
@@ -53,6 +53,30 @@ The **Grab**, **Catch** and **Put it back** buttons always work as well.
 Files land where the rest of the phone can find them: photos in `Pictures/GrabDrop`, videos in
 `Movies/GrabDrop`, audio in `Music/GrabDrop` and everything else in `Download/GrabDrop`. What a file
 really contains decides its folder, not its name. Text and links stay in the app, ready to copy.
+
+## New in 1.4.1 (November 24, 2026)
+
+Edge-case hardening across beaming, chimes, hand tracking, background services and local-network discovery:
+
+- The beam paces frames by wall-clock time instead of fixed vsync counts, keeping 20 frames a second
+  when a phone's screen switches between 60, 90 and 120 Hz, and retries front-camera binding cleanly on
+  handoff.
+- The chime listener band-filters out speech and room hum before decoding (14.5 kHz high-pass for quiet
+  chimes, 850 Hz–7.5 kHz bandpass for audible chimes); "caught it" preempts queued key chimes on both
+  Android and desktop; the catching phone warns softly when media volume is muted or routed to
+  headphones/Bluetooth.
+- Turning a phone face down beams only when offline on Home with no active or claimed transfer (on Wi-Fi,
+  a phone laid face down on a desk does not start a beam), and a poured beam no longer stalls behind a
+  hidden microphone prompt or offers **Without privacy** prematurely while reading the catching phone's
+  key by light.
+- A beam held over a phone is noticed under Night Light and on dim screens; with two hands in view, the
+  gesture stays locked onto the active hand; photos saved mirrored (all 8 EXIF orientations) arrive the
+  right way round; a large file slices zero-copy while beaming (saving up to 64 MB of heap); Ready mode
+  handles Android 15/16's 6-hour foreground service timeout and uses the camera only when unlocked; NSD
+  discovery drops non-local addresses; and AP-isolated Wi-Fi falls back to asking for **Nearby devices**.
+- Verified end to end on JVM + Android 16 emulator (434/434 unit tests, 11/11 desktop companion, 45/45
+  debug and 30/30 release beam checks, 46/46 debug and 40/40 release UI checks; see
+  [docs/TESTING.md](docs/TESTING.md)). Two-physical-phone verification remains pending hardware.
 
 ## New in 1.4.0 (November 24, 2026)
 

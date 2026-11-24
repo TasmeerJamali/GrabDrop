@@ -18,8 +18,8 @@ two real phones: see [Beaming](#beaming-no-radio-at-all-toolsbeam_checkpy).
 
 | Layer | Tests | Where it runs | Command |
 |---|---|---|---|
-| Core logic | 340, all passing on the 1.2.0 build (November 23) | Any JVM, about 10 minutes | `./gradlew :core:test` |
-| App logic | 73, all passing on the 1.2.0 build (November 23) | Any JVM | `./gradlew :app:testDebugUnitTest` |
+| Core logic | 348, all passing on the 1.4.1 build (November 24) | Any JVM, about 10 minutes | `./gradlew :core:test` |
+| App logic | 79, all passing on the 1.4.1 build (November 24) | Any JVM | `./gradlew :app:testDebugUnitTest` |
 | On the phone | 33: 32 run on Android 16, 22 on Android 9 (the MediaStore tests need Android 10), 11 on Android 8.0 (the hand model needs Android 9); plus `BeamShrinkTest`, 4 of 4 on Android 16 (November 23, run on its own) | Emulator or phone, about 1 minute | `./gradlew :app:connectedDebugAndroidTest` |
 | End to end through the interface | 46 checks on Android 16, 9 and 8.0 (40 on the release build); with animations on and with hand frames from the post's video on November 11's build | Emulator plus the desktop companion, 4 to 15 minutes | `python tools/e2e_emulator.py` |
 | A VPN | 19 checks, the shipped APK, Android 16, with a test VPN that captures every app's traffic and drops it: one that lets apps go around it (GrabDrop still delivers, over the Wi-Fi, and sends nothing into it) and one that allows no way around it (GrabDrop sends nothing into it) | Emulator plus the desktop companion, about 3 minutes | `python tools/vpn_check.py` |
@@ -445,6 +445,21 @@ Docker stopped afterwards (`tools/out-v18-docker-cleanup.txt`).
 | Other (16) | TTF, OTF, WOFF, WOFF2, Kotlin and TypeScript code, APK, EXE, EPUB, vCard, iCalendar, glTF binary, SQLite, PostScript, torrent, unknown binary |
 
 ## Beaming, no radio at all (`tools/beam_check.py`)
+
+**1.4.1, November 24, 2026 (the build in `dist/`):** the debug build ran the whole check **45 of 45**
+(`tools/out-beam-1.4.1-debug.log`): poured, phone A read phone B's key by light and sealed the beam for
+it; phone B showed its key on its screen (read back from a screenshot), answered above hearing first
+and audibly once a key round had to go again, and caught both items byte for byte; the desktop decoder
+opened them with the key and a bystander's read opened nothing. The release build ran **30 of 30**
+(`tools/out-beam-1.4.1-release.log`). Core logic 348 and app logic 79 tests pass, the desktop companion's
+7 too, all run after the last change. These runs were started by Gemini, which made the 1.4.1 fixes
+(listed in the README), and were read and checked here; the changes themselves were reviewed line by
+line, all but the network code (`Discovery.kt`, `NodeController.kt`), whose earlier version was not kept
+to compare with. This check, being radio-free, does not exercise that code; the network end-to-end check
+(`tools/e2e_emulator.py`) does, and on 1.4.1 it passed **46 of 46** on the debug build and **40 of 40** on
+the release build (`tools/out-e2e-1.4.1-debug.log`, `out-e2e-1.4.1-release.log`): discovery, pairing with
+matching codes, text, photos, links, a hand grab and a hand catch, all 84 formats both ways byte for byte.
+Phone B took about 80 s to catch here (40 s on an idle computer): the computer was busy.
 
 Photos are made smaller on the phone before they are beamed (`BeamShrinkTest`, run on the Android 16
 emulator, 4 of 4, November 23): a 4,000 by 3,000 camera photo of several MB beams as a 1,920 by 1,440

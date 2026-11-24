@@ -163,8 +163,8 @@ class BeamSender(blob: ByteArray, val stream: Int, val sealed: Boolean = false) 
         val blocks = Beam.blocksFor(length)
         encoders = List(blocks) { b ->
             val from = (b * Beam.BLOCK_BYTES).toInt()
-            val to = (from + Beam.blockLength(length, b)).toInt()
-            FountainEncoder(blob.copyOfRange(from, to), LightRecord.PAYLOAD, Beam.seed(stream, b))
+            val len = Beam.blockLength(length, b).toInt()
+            FountainEncoder(blob, LightRecord.PAYLOAD, Beam.seed(stream, b), offset = from, length = len)
         }
         next = LongArray(blocks)
     }

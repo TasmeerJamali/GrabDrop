@@ -253,8 +253,9 @@ internal object BeamCommands {
             emit("received", mapOf("name" to item.name, "mime" to item.mime, "size" to item.data.size, "sha256" to Sha256.hex(item.data), "file" to saved.location) + counts)
         }
         // The phone that beamed it hears "caught it" and stops (twice, in case one is drowned out).
-        speaker.shutdown()
-        speaker.awaitTermination(3, TimeUnit.SECONDS)
+        // Preempt any queued or in-progress KEY chimes so CAUGHT never collides with an open audio line.
+        speaker.shutdownNow()
+        speaker.awaitTermination(1, TimeUnit.SECONDS)
         val stream = receiver.stream
         if (!quiet && stream != null) {
             val m = Chime.Message(Chime.Kind.CAUGHT, stream, 100)

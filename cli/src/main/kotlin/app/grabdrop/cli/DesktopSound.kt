@@ -30,10 +30,26 @@ internal object DesktopSound {
             val line = AudioSystem.getSourceDataLine(format)
             line.open(format)
             line.start()
-            line.write(bytes, 0, bytes.size)
-            line.drain()
-            line.close()
-            true
+            try {
+                // Write in ~40 ms chunks so an urgent CAUGHT chime can interrupt a queued KEY batch cleanly.
+                val chunk = (RATE / 25) * 2
+                var off = 0
+                while (off < bytes.size) {
+                    if (Thread.currentThread().isInterrupted) {
+                        line.stop()
+                        line.flush()
+                        return false
+                    }
+                    val n = minOf(chunk, bytes.size - off)
+                    line.write(bytes, off, n)
+                    off += n
+                }
+                line.drain()
+                true
+            } finally {
+                line.stop()
+                line.close()
+            }
         } catch (e: Exception) {
             false
         }

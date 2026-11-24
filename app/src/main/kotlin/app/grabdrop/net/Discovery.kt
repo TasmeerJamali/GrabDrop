@@ -233,6 +233,7 @@ class BeaconDiscovery(
 class NsdDiscovery(
     context: Context,
     private val registry: PeerRegistry,
+    private val network: NetworkMonitor,
     private val self: () -> Self?,
     private val scope: CoroutineScope,
 ) {
@@ -355,7 +356,9 @@ class NsdDiscovery(
     private fun onResolved(info: NsdServiceInfo) {
         val id = info.attributes["id"]?.let { String(it, Charsets.US_ASCII) } ?: return
         if (!Hex.isLowerHex(id, 16) || id == self()?.deviceId) return
-        val host = info.host?.hostAddress ?: return
+        val addr = info.host ?: return
+        if (!network.reachable(addr)) return
+        val host = addr.hostAddress ?: return
         if (info.port !in 1..65535) return
         val name = info.attributes["n"]?.let { Beacon.displayName(String(it, Charsets.UTF_8)) }.orEmpty()
         idsByService[info.serviceName] = id

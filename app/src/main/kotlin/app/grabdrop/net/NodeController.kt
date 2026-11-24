@@ -200,7 +200,7 @@ class NodeController(
             for (m in settings.manualPeers.value) registry.addManual(m.deviceId, m.name, PeerEndpoint(m.host, m.port))
             network.start()
             val beacons = BeaconDiscovery(context, registry, network, { beaconFor(id, node) }, scope)
-            val nsd = NsdDiscovery(context, registry, { NsdDiscovery.Self(id.deviceId, settings.deviceName.value, node.port) }, scope)
+            val nsd = NsdDiscovery(context, registry, network, { NsdDiscovery.Self(id.deviceId, settings.deviceName.value, node.port) }, scope)
             withContext(Dispatchers.IO) {
                 beacons.start()
                 nsd.start()

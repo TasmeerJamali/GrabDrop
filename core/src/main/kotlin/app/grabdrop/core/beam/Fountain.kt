@@ -134,12 +134,19 @@ object Fountain {
     }
 }
 
-/** Makes the symbols of one stream. [data] is padded with zeros to whole symbols. */
-class FountainEncoder(private val data: ByteArray, val symbolSize: Int, val seed: Long) {
-    val k: Int = Fountain.symbolsFor(data.size.toLong(), symbolSize)
+/** Makes the symbols of one stream from [data][[offset] until [offset] + [length]]. Padded with zeros to whole symbols. */
+class FountainEncoder(
+    private val data: ByteArray,
+    val symbolSize: Int,
+    val seed: Long,
+    private val offset: Int = 0,
+    private val length: Int = data.size - offset,
+) {
+    val k: Int = Fountain.symbolsFor(length.toLong(), symbolSize)
     private val degrees = Fountain.Degrees(k)
 
     init {
+        require(offset >= 0 && length >= 0 && offset + length <= data.size) { "slice out of bounds" }
         require(symbolSize > 0) { "symbol size must be positive" }
         require(k <= Fountain.MAX_SYMBOLS) { "too many symbols: $k (most ${Fountain.MAX_SYMBOLS}); use larger symbols" }
     }
@@ -162,8 +169,8 @@ class FountainEncoder(private val data: ByteArray, val symbolSize: Int, val seed
 
     private fun copySource(index: Int, into: ByteArray) {
         val from = index * symbolSize
-        val n = min(symbolSize, data.size - from).coerceAtLeast(0)
-        if (n > 0) System.arraycopy(data, from, into, 0, n)
+        val n = min(symbolSize, length - from).coerceAtLeast(0)
+        if (n > 0) System.arraycopy(data, offset + from, into, 0, n)
         for (i in n until symbolSize) into[i] = 0
     }
 }

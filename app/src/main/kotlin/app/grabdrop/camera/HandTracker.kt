@@ -5,8 +5,11 @@ import android.graphics.Bitmap
 import android.hardware.camera2.CameraCharacteristics
 import android.graphics.Matrix
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.util.Size
+import kotlin.math.hypot
 import androidx.camera.camera2.interop.Camera2CameraInfo
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.CameraInfo
@@ -135,6 +138,31 @@ internal fun observations(result: HandLandmarkerResult, width: Int, height: Int)
 }
 
 /**
+ * Picks the active hand when up to two hands are visible. Closing an open palm into a fist shrinks its
+ * bounding box by ~35%, so picking strictly the largest hand lets a second hand (e.g. holding the phone
+ * or a bystander) hijack the gesture mid-transition. When a hand was tracked in the previous frame, stay
+ * locked onto the nearest usable hand within [maxJump] normalised distance; otherwise pick the largest.
+ */
+internal fun selectTrackedHand(
+    readings: List<Pair<HandObservation, PoseReading>>,
+    lastCenter: Pair<Float, Float>?,
+    minHandSize: Float,
+    maxJump: Float = 0.35f,
+): Pair<HandObservation, PoseReading>? {
+    if (readings.isEmpty()) return null
+    if (readings.size == 1) return readings[0]
+    if (lastCenter != null) {
+        val usable = readings.filter { it.second.handSize >= minHandSize }
+        val nearest = usable.minByOrNull { hypot((it.second.centerX - lastCenter.first).toDouble(), (it.second.centerY - lastCenter.second).toDouble()) }
+        if (nearest != null) {
+            val d = hypot((nearest.second.centerX - lastCenter.first).toDouble(), (nearest.second.centerY - lastCenter.second).toDouble())
+            if (d <= maxJump) return nearest
+        }
+    }
+    return readings.maxByOrNull { it.second.handSize }
+}
+
+/**
  * Watches the front camera for the grab and release gestures.
  *
  * Frames are analysed at about 20 per second with MediaPipe's hand landmark model, entirely on the
@@ -162,9 +190,13 @@ class HandTracker(private val context: Context) : Closeable {
     @Volatile var debug: Boolean = false
 
     private val executor: ExecutorService = Executors.newSingleThreadExecutor { r -> Thread(r, "grabdrop-hands") }
+    private val mainHandler = Handler(Looper.getMainLooper())
     private val classifier = PoseClassifier()
+    @Volatile private var minHandSize: Float = GestureConfig().minHandSize
     @Volatile private var engine = GestureEngine()
     @Volatile private var witness = HandWitness(minHandSize = GestureConfig().minHandSize)
+    @Volatile private var lastTrackedCenter: Pair<Float, Float>? = null
+    @Volatile private var lastTrackedMs: Long = Long.MIN_VALUE
 
     /** See [focalFraction]; read when the camera starts. */
     @Volatile private var focal: Double? = null
@@ -179,6 +211,7 @@ class HandTracker(private val context: Context) : Closeable {
     @Volatile private var frameSize = 0 to 0
 
     fun setMinHandSize(size: Float) {
+        minHandSize = size
         engine = GestureEngine(GestureConfig(minHandSize = size))
         witness = HandWitness(minHandSize = size)
     }
@@ -189,6 +222,7 @@ class HandTracker(private val context: Context) : Closeable {
         if (this.owner === owner && analysis != null) return
         _ui.value = _ui.value.copy(status = TrackerStatus.STARTING, message = null)
         val ticket = ++starts
+        mainHandler.removeCallbacksAndMessages(null)
         val future = ProcessCameraProvider.getInstance(context)
         future.addListener({
             // Stopped (or started again) before the camera was ready: a late bind would take the camera
@@ -212,14 +246,33 @@ class HandTracker(private val context: Context) : Closeable {
                     .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                     .build()
                 a.setAnalyzer(executor, ::analyze)
-                analysis?.let { p.unbind(it) }
-                val camera = p.bindToLifecycle(owner, CameraSelector.DEFAULT_FRONT_CAMERA, a)
-                focal = focalFraction(camera.cameraInfo)
-                analysis = a
-                this.owner = owner
-                engine.reset()
-                witness.reset()
-                _ui.value = HandUi(TrackerStatus.RUNNING)
+                fun bind(attempt: Int) {
+                    if (ticket != starts) return
+                    try {
+                        analysis?.let { p.unbind(it) }
+                        val camera = p.bindToLifecycle(owner, CameraSelector.DEFAULT_FRONT_CAMERA, a)
+                        focal = focalFraction(camera.cameraInfo)
+                        analysis = a
+                        this.owner = owner
+                        lastTrackedCenter = null
+                        lastTrackedMs = Long.MIN_VALUE
+                        engine.reset()
+                        witness.reset()
+                        _ui.value = HandUi(TrackerStatus.RUNNING)
+                    } catch (e: Exception) {
+                        try {
+                            p.unbind(a)
+                        } catch (ignored: Exception) {
+                            // Never bound.
+                        }
+                        if (attempt < BIND_TRIES) {
+                            mainHandler.postDelayed({ bind(attempt + 1) }, BIND_RETRY_MS)
+                        } else {
+                            _ui.value = HandUi(TrackerStatus.ERROR, message = e.message ?: e.javaClass.simpleName)
+                        }
+                    }
+                }
+                bind(1)
             } catch (e: Throwable) {
                 // Covers a busy or broken camera and a model that cannot load on this CPU.
                 _ui.value = HandUi(TrackerStatus.ERROR, message = e.message ?: e.javaClass.simpleName)
@@ -229,6 +282,7 @@ class HandTracker(private val context: Context) : Closeable {
 
     fun stop() {
         starts++
+        mainHandler.removeCallbacksAndMessages(null)
         analysis?.let { a ->
             a.clearAnalyzer()
             try {
@@ -239,6 +293,8 @@ class HandTracker(private val context: Context) : Closeable {
         }
         analysis = null
         owner = null
+        lastTrackedCenter = null
+        lastTrackedMs = Long.MIN_VALUE
         engine.reset()
         witness.reset()
         if (_ui.value.status != TrackerStatus.NO_CAMERA && _ui.value.status != TrackerStatus.UNSUPPORTED) _ui.value = HandUi(TrackerStatus.OFF)
@@ -353,9 +409,14 @@ class HandTracker(private val context: Context) : Closeable {
     private fun onResult(result: HandLandmarkerResult, input: MPImage) {
         val (w, h) = if (input.width > 0) input.width to input.height else frameSize
         val readings: List<Pair<HandObservation, PoseReading>> = observations(result, w, h).map { it to classifier.classify(it) }
-        val best = readings.maxByOrNull { it.second.handSize }
-        val e = engine
         val t = result.timestampMs()
+        if (lastTrackedMs != Long.MIN_VALUE && t - lastTrackedMs > HAND_TRACK_LOSS_MS) lastTrackedCenter = null
+        val best = selectTrackedHand(readings, lastTrackedCenter, minHandSize)
+        if (best != null && best.second.handSize >= minHandSize) {
+            lastTrackedCenter = best.second.centerX to best.second.centerY
+            lastTrackedMs = t
+        }
+        val e = engine
         // Pictures played in place of the camera (debug builds) have no known lens: assume a typical one.
         val focalPx = if (playing) null else focal?.let { it * maxOf(w, h) }
         val seen = witness
@@ -404,6 +465,9 @@ class HandTracker(private val context: Context) : Closeable {
 
         /** How often a camera only watching for a beam looks (BEAM_FRAMES of these: under a second). */
         private const val BEAM_LOOK_MS = 150L
+        private const val HAND_TRACK_LOSS_MS = 400L
+        private const val BIND_TRIES = 4
+        private const val BIND_RETRY_MS = 400L
 
         /** A picture fitted into an upright 480x640 camera frame (the analysis size), grey around it. */
         fun asCameraFrame(src: Bitmap, width: Int = 480, height: Int = 640): Bitmap {

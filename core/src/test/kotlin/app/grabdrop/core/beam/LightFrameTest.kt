@@ -89,6 +89,25 @@ class LightFrameTest {
         assertEquals(0.0, LightDecoder.presenceOf(greenRoom), "green alone is not a beam")
     }
 
+    /** Night Light (attenuated blue) and dim screens still trigger optical beam detection without false positives on warm scenes. */
+    @Test
+    fun theHandCameraSeesABeamUnderNightLightAndDimScreens() {
+        val cells = frame(records(grid.codewords, seed = 8))
+        val nightLight = shoot(cells, CameraSim.Shot(width = 640, height = 480, fill = 0.6, gains = doubleArrayOf(1.0, 0.85, 0.45)))
+        val dim = shoot(cells, CameraSim.Shot(width = 640, height = 480, fill = 0.6, gains = doubleArrayOf(0.58, 0.58, 0.58)))
+        assertTrue(LightDecoder.presenceOf(nightLight) > 0.06, "Night Light beam: ${LightDecoder.presenceOf(nightLight)}")
+        assertTrue(LightDecoder.presenceOf(dim) > 0.06, "dim screen beam: ${LightDecoder.presenceOf(dim)}")
+        // Warm skin/wood/tungsten room must never pass for a beam.
+        val warmRoom = ArrayImage(640, 480, IntArray(640 * 480) { i ->
+            when (i % 3) {
+                0 -> 0xFFD8A078.toInt() // skin/wood
+                1 -> 0xFFC8B090.toInt() // warm wall
+                else -> 0xFF607058.toInt() // muted plant
+            }
+        })
+        assertEquals(0.0, LightDecoder.presenceOf(warmRoom), "warm room is not a beam")
+    }
+
     @Test
     fun anyWayRoundReads() {
         val recs = records(grid.codewords, seed = 2)

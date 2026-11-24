@@ -42,16 +42,25 @@ object BeamShrink {
             // PNGs keep an alpha channel even when every pixel is solid (most screenshots): only a picture
             // that really has see-through pixels stays as it is, since a JPEG would turn them black.
             if (seeThrough(decoded)) return null
-            val degrees = when (ExifInterface(ByteArrayInputStream(data)).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
-                ExifInterface.ORIENTATION_ROTATE_90 -> 90f
-                ExifInterface.ORIENTATION_ROTATE_180 -> 180f
-                ExifInterface.ORIENTATION_ROTATE_270 -> 270f
-                else -> 0f
-            }
+            val orientation = ExifInterface(ByteArrayInputStream(data)).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
             val scale = min(1.0, LONG_SIDE.toDouble() / max(decoded.width, decoded.height)).toFloat()
             val m = Matrix().apply {
                 postScale(scale, scale)
-                postRotate(degrees)
+                when (orientation) {
+                    ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> postScale(-1f, 1f)
+                    ExifInterface.ORIENTATION_ROTATE_180 -> postRotate(180f)
+                    ExifInterface.ORIENTATION_FLIP_VERTICAL -> postScale(1f, -1f)
+                    ExifInterface.ORIENTATION_TRANSPOSE -> {
+                        postRotate(90f)
+                        postScale(-1f, 1f)
+                    }
+                    ExifInterface.ORIENTATION_ROTATE_90 -> postRotate(90f)
+                    ExifInterface.ORIENTATION_TRANSVERSE -> {
+                        postRotate(270f)
+                        postScale(-1f, 1f)
+                    }
+                    ExifInterface.ORIENTATION_ROTATE_270 -> postRotate(270f)
+                }
             }
             turned = Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, m, true)
             val bytes = ByteArrayOutputStream().use { out ->
