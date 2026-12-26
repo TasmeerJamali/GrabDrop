@@ -461,6 +461,14 @@ the release build (`tools/out-e2e-1.4.1-debug.log`, `out-e2e-1.4.1-release.log`)
 matching codes, text, photos, links, a hand grab and a hand catch, all 84 formats both ways byte for byte.
 Phone B took about 80 s to catch here (40 s on an idle computer): the computer was busy.
 
+Added after 1.4.1 (`BeamLoopTest.aFixedFocusFrontCameraAHandsLengthAwayStillGetsTheBeam`, run on its own,
+November 24): the pour puts phone B's front camera about 15 cm from phone A's screen, and most front
+cameras are fixed-focus, sharp from about half a metre. Worked out for a 3 mm f/2.2 lens, the blur there
+is about 4 camera pixels against starting cells of about 5. In the camera simulator the beam reads at
+that blur as fast as with a sharp camera (17 frames), and with half as much blur again still reads (29
+frames) without needing larger cells: the pour's distance is inside the beam's range. A worked estimate
+and a simulation, not a measurement: the two-phone run will say.
+
 Photos are made smaller on the phone before they are beamed (`BeamShrinkTest`, run on the Android 16
 emulator, 4 of 4, November 23): a 4,000 by 3,000 camera photo of several MB beams as a 1,920 by 1,440
 JPEG under a third of its size; a photo taken sideways (EXIF orientation 90) arrives upright; an opaque

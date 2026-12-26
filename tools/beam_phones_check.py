@@ -248,16 +248,25 @@ def main():
             say("Hold phone B's back camera to phone A's screen, about a hand's length (15 cm) away, the whole pattern "
                 "in view, and keep both still until phone B shows the photo.")
         t0 = time.time()
-        # A private beam (the default) opens only once phone A has heard phone B's key, by sound.
+        # A private beam (the default) opens only once phone A has phone B's key: read by light from phone B's
+        # screen when poured face to face (1.4 on), else heard by sound (nine chimes, quiet band first).
         sealed = wait_until(lambda: re.search(r"bytes sealed:", logs[A].text()), 30, every=1)
         check("phone A: the beam is private (sealed for whichever phone answers)", sealed,
               "sealed" if sealed else "an open beam (Private beams is off in Settings)")
         if sealed:
+            # Phone A logs "sealed for the key heard" whichever way the key came; "key read by light" when by light.
             keyed = wait_until(lambda: "sealed for the key heard" in logs[A].text(), 60, every=1)
+            by_light = "key read by light" in logs[A].text()
             sent, got = logs[B].first(r"answer KEY in"), logs[A].first(r"sealed for the key heard")
-            check("phone B: chimed its one-time key (nine chimes)", sent is not None)
-            check("phone A: heard phone B's key on its microphone and sealed the beam for it", keyed,
-                  f"{got - sent:.1f} s after phone B began chiming it (the two phones' clocks)" if keyed and sent and got else
+            if POUR:
+                check("phone B: face up, it shows its key on its screen for phone A's camera",
+                      "showing its key by light" in logs[B].text())
+            check("phone B: chimed its one-time key (nine chimes)", sent is not None,
+                  ", ".join(re.findall(r"answer KEY in \d+ chimes[^\n]*?, (quiet|audible)", logs[B].text())) or "")
+            check("phone A: has phone B's key and sealed the beam for it", keyed,
+                  ("read by light with its front camera" if by_light else
+                   f"heard on its microphone, {got - sent:.1f} s after phone B began chiming it (the two phones' clocks)" if sent and got else
+                   "heard on its microphone") if keyed else
                   "not heard; listening: " + ("yes" if "listening at" in logs[A].text() else "no microphone"))
             if not keyed:
                 # The sound failed: the light path is still tested, sent without privacy from phone A's own offer.
@@ -294,9 +303,15 @@ def main():
 
         heard = wait_until(lambda: re.search(r"heard CAUGHT", logs[A].text()), 20, every=1)
         played = wait_until(lambda: "played CAUGHT" in logs[B].text(), 15, every=1)
-        check("phone B: played its 'caught it' chime", played)
+        check("phone B: played its 'caught it' chime", played,
+              ", ".join(re.findall(r"played CAUGHT[^\n]*?(quiet|audible)", logs[B].text())))
         check("phone A: heard the chime on its microphone", heard,
               "it did" if heard else ("listening: " + ("yes" if "listening at" in logs[A].text() else "no microphone")))
+        # Whether these two phones carry the band above hearing (17 to 20 kHz): what phone A heard, by band.
+        bands = re.findall(r"heard (SEEN|GROW|KEY|CAUGHT) [^\n]*\((quiet|audible)\)", logs[A].text())
+        quiet_heard = sorted({k for k, b in bands if b == "quiet"})
+        print(f"      chimes above hearing (17 to 20 kHz) heard by phone A: {', '.join(quiet_heard) if quiet_heard else 'none'}"
+              f"; audible ones: {', '.join(sorted({k for k, b in bands if b == 'audible'})) or 'none'}", flush=True)
         check("phone A: says it was caught", ui[A].wait(10, contains="Caught") or ui[A].find(text="Pick something to grab"))
         for s in (A, B):
             found_after = radios(s)

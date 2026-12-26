@@ -249,6 +249,28 @@ class BeamLoopTest {
         assertTrue(loop.frames <= fixed.frames * 2.5, "the detour costs little: ${loop.frames} vs ${fixed.frames}")
     }
 
+    /**
+     * Face down at a hand's length (the pour): most front cameras are fixed-focus, sharp from about half a
+     * metre. At 15 cm the screen fills about a third of the picture's width and the blur spans about a
+     * starting cell (a 3 mm f/2.2 lens: about 4 camera pixels at 1280 wide, against cells of about 5).
+     * Measured here: the starting cells still read (17 frames, as with a sharp camera), and with half as
+     * much blur again (a lens focused further, a camera held closer) they still read, slower (29 frames),
+     * with no need to grow. The pour's distance is inside the beam's range with room to spare.
+     */
+    @Test
+    fun aFixedFocusFrontCameraAHandsLengthAwayStillGetsTheBeam() {
+        val blob = item(30_000)
+        val typical = beam(blob, camera.copy(fill = 0.33, blur = 2), adaptive = true, maxFrames = 400)
+        assertContentEquals(blob, typical.data)
+        val worse = camera.copy(fill = 0.33, blur = 3)
+        val fixed = runCatching { beam(blob, worse, adaptive = false, maxFrames = 300) }.getOrNull()
+        val loop = beam(blob, worse, adaptive = true, maxFrames = 900)
+        assertContentEquals(blob, loop.data)
+        println("front camera a hand's length away: typical blur ${typical.frames} frames; worse blur fixed ${fixed?.frames ?: "stalled"}, loop ${loop.frames} frames (cells $startCell -> ${loop.finalCell} px, ${loop.grows} grows)")
+        assertTrue(typical.frames <= 30, "typical blur reads about as fast as a sharp camera: ${typical.frames} frames")
+        assertTrue(fixed != null && loop.frames <= fixed.frames * 3, "worse blur still reads, and the loop costs little")
+    }
+
     private companion object {
         const val LATENCY = 12
         const val MIN_CELL = 4
